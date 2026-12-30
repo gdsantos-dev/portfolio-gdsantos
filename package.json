@@ -1,13 +1,15 @@
 {
   "name": "gdsantos-dev-portfolio-public",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "description": "Portfólio público estático, separado do laboratório privado",
   "scripts": {
     "start": "node server.mjs",
     "check": "node --check server.mjs",
-    "check:liquio": "node scripts/validate-liquio.mjs"
+    "check:liquio": "node scripts/validate-liquio.mjs",
+    "dev": "node server.mjs",
+    "test": "node scripts/validate-submerso.mjs"
   },
   "engines": {
     "node": ">=20"

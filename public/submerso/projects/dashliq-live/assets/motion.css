@@ -1,0 +1,109 @@
+/* ORLIQ Design — motion language */
+.orliq-design {
+  --od-duration-instant: 120ms;
+  --od-duration-fast: 180ms;
+  --od-duration-base: 280ms;
+  --od-duration-slow: 440ms;
+  --od-duration-scene: 680ms;
+
+  --od-ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --od-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --od-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.orliq-design .od-motion-lift {
+  transition:
+    transform var(--od-duration-base) var(--od-ease-out),
+    border-color var(--od-duration-fast) var(--od-ease-standard),
+    background-color var(--od-duration-fast) var(--od-ease-standard),
+    box-shadow var(--od-duration-base) var(--od-ease-out);
+  will-change: transform;
+}
+
+.orliq-design .od-motion-lift:hover {
+  transform: translateY(-3px);
+}
+
+.orliq-design .od-motion-press {
+  transition: transform var(--od-duration-fast) var(--od-ease-out);
+}
+
+.orliq-design .od-motion-press:active {
+  transform: translateY(1px) scale(0.985);
+}
+
+.orliq-design .od-reveal {
+  animation: odReveal var(--od-duration-slow) var(--od-ease-out) both;
+}
+
+.orliq-design .od-reveal-delay-1 { animation-delay: 70ms; }
+.orliq-design .od-reveal-delay-2 { animation-delay: 140ms; }
+.orliq-design .od-reveal-delay-3 { animation-delay: 210ms; }
+
+@keyframes odReveal {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes odAmbientDrift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(0, -8px, 0) scale(1.012); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orliq-design,
+  .orliq-design *,
+  .orliq-design *::before,
+  .orliq-design *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+/* Stage 3 production motion helpers. Keep movement quiet in operational surfaces. */
+.orliq-design .od-enter {
+  animation: odEnter var(--od-duration-slow) var(--od-ease-out) both;
+}
+
+.orliq-design .od-enter--soft {
+  animation: odEnterSoft var(--od-duration-base) var(--od-ease-out) both;
+}
+
+.orliq-design .od-stagger > * {
+  animation: odEnter var(--od-duration-slow) var(--od-ease-out) both;
+}
+.orliq-design .od-stagger > *:nth-child(2) { animation-delay: 45ms; }
+.orliq-design .od-stagger > *:nth-child(3) { animation-delay: 90ms; }
+.orliq-design .od-stagger > *:nth-child(4) { animation-delay: 135ms; }
+.orliq-design .od-stagger > *:nth-child(5) { animation-delay: 180ms; }
+.orliq-design .od-stagger > *:nth-child(n+6) { animation-delay: 210ms; }
+
+.orliq-design .od-hover-depth {
+  transition:
+    transform var(--od-duration-base) var(--od-ease-out),
+    border-color var(--od-duration-fast) var(--od-ease-standard),
+    box-shadow var(--od-duration-base) var(--od-ease-out);
+}
+.orliq-design .od-hover-depth:hover {
+  transform: translateY(-2px);
+  border-color: rgba(104, 168, 237, 0.2);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.14);
+}
+
+@keyframes odEnter {
+  from { opacity: 0; transform: translateY(12px) scale(0.992); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes odEnterSoft {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}

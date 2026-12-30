@@ -1,0 +1,13 @@
+html,body{margin:0;overflow:hidden}
+.orliq-design .od-summary-stage{grid-template-columns:1fr!important}
+.orliq-design .od-summary-trend,.orliq-design .od-summary-digest{grid-column:1/-1}
+.orliq-design .od-summary-greeting{visibility:visible}
+.orliq-design .od-summary-chart{height:290px}
+.orliq-design .od-summary-trend{padding-bottom:24px}
+.orliq-design .od-summary-atmosphere--fallback{background:linear-gradient(55deg,#050505 36%,#0a101b 47%,#355c8b 48%,#102039 54%,#5c97cd 62%,#315a85 70%,#182c48 71%,#4376a7 84%,#101a2a 96%);opacity:.78;background-size:135% 135%;animation:prism-fallback 17s ease-in-out infinite alternate;animation-play-state:paused}
+@keyframes prism-fallback{from{background-position:0% 20%}to{background-position:54% 65%}}
+body.preview-playing .od-summary-atmosphere--fallback{animation-play-state:running}
+@media(prefers-reduced-motion:reduce){body.preview-playing .od-summary-atmosphere--fallback{animation-play-state:paused}}
+
+.orliq-design .od-summary-greeting{font-weight:600}
+.orliq-design .od-summary-period select{width:100%;padding:10px 14px;border-radius:13px;font:inherit;border:1px solid rgba(184,205,232,.13);background:#111e30;color:#e7edf6}

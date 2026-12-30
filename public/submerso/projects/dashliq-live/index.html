@@ -1,0 +1,111 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DashLIQ — demonstração visual</title><link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/motion.css">
+<link rel="stylesheet" href="assets/primitives.css">
+<link rel="stylesheet" href="assets/forms.css">
+<link rel="stylesheet" href="assets/shell.css">
+<link rel="stylesheet" href="assets/refinement.css">
+<link rel="stylesheet" href="assets/bootstrap.css">
+<link rel="stylesheet" href="assets/nav-rebuild-1.css">
+<link rel="stylesheet" href="assets/nav-rebuild-2.css">
+<link rel="stylesheet" href="assets/nav-rebuild-3.css">
+<link rel="stylesheet" href="assets/nav-rebuild-4.css">
+<link rel="stylesheet" href="assets/nav-rebuild-5.css">
+<link rel="stylesheet" href="assets/summary.css">
+<link rel="stylesheet" href="assets/loading-cleanup.css">
+<link rel="stylesheet" href="assets/performance-v221.css">
+<link rel="stylesheet" href="assets/performance-v223.css">
+<link rel="stylesheet" href="assets/preview.css"><script defer src="assets/animated-gradient.js"></script><script defer src="assets/ready.js"></script></head><body class="orliq-design od-app" data-od-section="today"><div class="od-app-frame" inert><main class="od-app-main" id="odMain"><header class="od-topbar" aria-label="Barra principal do DashLIQ">
+        <a class="od-topbar-brand" href="#/resumo" data-section-target="today" aria-label="DashLIQ, ir para Resumo">
+          <span class="od-brand-mark" aria-hidden="true"></span>
+          <span class="od-topbar-brand-name">DashLIQ</span>
+        </a>
+
+        <nav class="od-topbar-nav" aria-label="Navegação principal">
+          <span class="od-topbar-active-indicator" aria-hidden="true"></span>
+          <button class="od-topbar-nav-item is-active" type="button" data-section-target="today" data-section-label="today" aria-current="page">Resumo</button>
+          <button class="od-topbar-nav-item" type="button" data-section-target="finance" data-section-label="finance">Financeiro</button>
+          <button class="od-topbar-nav-item" type="button" data-section-target="automation" data-section-label="automation">Automação</button>
+        </nav>
+
+        <div class="od-topbar-actions">
+          <div class="od-contact" data-od-contact>
+            <button class="od-contact-trigger" type="button" data-od-contact-trigger aria-expanded="false" aria-controls="odContactReveal">Contate-nos</button>
+
+          </div>
+          <button class="od-icon-button" type="button" data-od-help-open data-od-icon="help" data-od-tooltip="Central de Ajuda" aria-label="Abrir Central de Ajuda">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.8 9a2.4 2.4 0 0 1 4.6 1c0 1.8-2.4 2-2.4 3.7"></path><path d="M12 17h.01"></path></svg>
+          </button>
+          <span class="od-notify-bell-wrap"><button class="od-icon-button" type="button" data-od-notifications-open data-od-icon="bell" data-od-tooltip="Notificações" aria-label="Abrir notificações">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path><path d="M10 21h4"></path></svg>
+          </button><span class="od-notify-badge" id="odNotifyBadge" hidden>0</span></span>
+          <div class="od-account-menu-anchor" data-od-account-anchor>
+            <button class="od-icon-button od-account-trigger" type="button" data-od-account-trigger data-od-icon="profile" aria-label="Abrir menu da conta" aria-haspopup="menu" aria-controls="odAccountMenu" aria-expanded="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"></circle><path d="M5 20c.7-4 3.1-6 7-6s6.3 2 7 6"></path></svg>
+            </button>
+
+          </div>
+        </div>
+        <span class="od-topbar-current" data-od-top-title aria-live="polite">Resumo</span>
+      </header><div class="od-shell-content"><section class="od-view od-summary" data-od-view="today" aria-label="Resumo">
+          <div class="od-summary-atmosphere" aria-hidden="true">
+            <canvas id="odSummaryAnimatedGradient" class="od-summary-animated-gradient"></canvas>
+          </div>
+
+          <div class="od-summary-stage">
+            <p class="od-summary-greeting" id="odSummaryGreeting" data-greeting-ready="true" aria-live="polite" aria-busy="false">Boa tarde, Guilherme</p>
+            <section class="od-summary-trend" aria-labelledby="odSummaryTrendTitle">
+              <div class="od-summary-trend-head">
+                <h1 class="od-blur-reveal" id="odSummaryTrendTitle">Evolução do resultado</h1>
+                <label class="od-summary-period" for="odSummaryPeriod">
+                  <span>Período do gráfico</span>
+                  <select id="odSummaryPeriod" aria-label="Período do gráfico">
+                    <option value="today">Hoje</option>
+                    <option value="week" selected>Semanal</option>
+                    <option value="month">Mensal</option>
+                  </select>
+                </label>
+              </div>
+              <div class="od-summary-chart" id="odSummaryChart" role="group" aria-label="Resultado diário. Use as setas para consultar cada dia.">
+                <svg id="odSummarySvg" viewBox="0 0 1200 270" preserveAspectRatio="none" role="img" aria-label="Resultado fictício no período"><defs><linearGradient id="odSummaryFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#68a8ed" stop-opacity="0.24"/><stop offset="100%" stop-color="#68a8ed" stop-opacity="0"/></linearGradient></defs><line x1="58" x2="1192" y1="12" y2="12" class="od-summary-grid-line"/><text x="48" y="16" text-anchor="end" class="od-summary-axis-label">39</text><line x1="58" x2="1192" y1="88" y2="88" class="od-summary-grid-line"/><text x="48" y="92" text-anchor="end" class="od-summary-axis-label">25</text><line x1="58" x2="1192" y1="164" y2="164" class="od-summary-grid-line"/><text x="48" y="168" text-anchor="end" class="od-summary-axis-label">10</text><line x1="58" x2="1192" y1="240" y2="240" class="od-summary-grid-line"/><text x="48" y="244" text-anchor="end" class="od-summary-axis-label">-4</text><text x="58.0" y="263" text-anchor="middle" class="od-summary-axis-label">22/12</text><text x="247.0" y="263" text-anchor="middle" class="od-summary-axis-label">23/12</text><text x="436.0" y="263" text-anchor="middle" class="od-summary-axis-label">24/12</text><text x="625.0" y="263" text-anchor="middle" class="od-summary-axis-label">25/12</text><text x="814.0" y="263" text-anchor="middle" class="od-summary-axis-label">26/12</text><text x="1003.0" y="263" text-anchor="middle" class="od-summary-axis-label">27/12</text><text x="1192.0" y="263" text-anchor="middle" class="od-summary-axis-label">28/12</text><path d="M58 216 L247 216 L436 216 L625 216 L814 216 C885 216 940 216 1003 216 L1192 32 L1192 216 L58 216 Z" class="od-summary-area"/><line x1="58" x2="1192" y1="216" y2="216" class="od-summary-zero-line"/><path d="M58 216 L247 216 L436 216 L625 216 L814 216 C885 216 940 216 1003 216 L1192 32" class="od-summary-line"/></svg>
+                <div class="od-summary-tooltip" id="odSummaryTooltip" hidden aria-live="polite" aria-atomic="true">
+                  <span class="od-summary-tooltip-date"></span>
+                  <strong class="od-summary-tooltip-value"></strong>
+                </div>
+              </div>
+              <p class="od-summary-state" id="odSummaryStatus" role="status" aria-live="polite"><span data-summary-status-copy></span><button class="od-summary-retry" id="odSummaryRetry" type="button" hidden>Tentar novamente</button></p>
+            </section>
+
+            </div><section class="od-summary-digest" aria-labelledby="odSummaryDigestTitle">
+            <div class="od-summary-digest-intro">
+              <span class="od-summary-digest-kicker">Resumo do período</span>
+              <h2 id="odSummaryDigestTitle">Semanal</h2>
+              <p id="odSummaryDigestRange">21 a 27 dez. 2026</p>
+            </div>
+
+            <dl class="od-summary-digest-metrics" aria-label="Dados do período selecionado">
+              <div>
+                <dt>Resultado</dt>
+                <dd id="odSummaryDigestResult">+ R$ 35,25</dd>
+              </div>
+              <div>
+                <dt>Entradas</dt>
+                <dd id="odSummaryDigestIncome">R$ 50,25</dd>
+              </div>
+              <div>
+                <dt>Saídas</dt>
+                <dd id="odSummaryDigestExpense">R$ 15,00</dd>
+              </div>
+              <div>
+                <dt>Dias com movimento</dt>
+                <dd id="odSummaryDigestActiveDays">1 de 7</dd>
+              </div>
+            </dl>
+
+            <div class="od-summary-digest-reading" aria-live="polite">
+              <p id="odSummaryDigestReading">Entraram R$ 50,25 e saíram R$ 15,00. O período fechou positivo em R$ 35,25.</p>
+              <div class="od-summary-digest-facts">
+                <span id="odSummaryDigestBest">Melhor dia: R$ 35,25</span>
+                <span id="odSummaryDigestRhythm">Dados demonstrativos</span>
+              </div>
+            </div>
+          </section></section></div></main></div></body></html>

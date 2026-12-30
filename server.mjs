@@ -21,10 +21,14 @@ const mime = {
   '.svg': 'image/svg+xml',
   '.txt': 'text/plain; charset=utf-8',
   '.xml': 'application/xml; charset=utf-8',
+  '.frag': 'text/plain; charset=utf-8',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+  '.ttf': 'font/ttf',
 };
 
 const securityHeaders = {
-  'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+  'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; worker-src 'self'; frame-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
@@ -54,12 +58,32 @@ http.createServer(async (req, res) => {
     return res.end(req.method === 'HEAD' ? undefined : payload);
   }
 
+  if (pathname === '/' || pathname === '/index.html') {
+    res.writeHead(302, { Location: '/pt/' + requestUrl.search });
+    return res.end();
+  }
   if (['/pt', '/en', '/es'].includes(pathname)) {
     res.writeHead(308, { Location: pathname + '/' });
     return res.end();
   }
 
-  let file = path.resolve(root, '.' + pathname);
+  const legacyCase = /^\/(pt|en|es)\/projeto\/?$/.exec(pathname);
+  if (legacyCase && requestUrl.searchParams.get('id') === 'dashliq') {
+    res.writeHead(302, { Location: '/' + legacyCase[1] + '/dashliq.html' });
+    return res.end();
+  }
+
+  // Only the two self-contained visual demos allow same-origin framing.
+  if (/^\/(pt|en|es|submerso)\/projects\/(orliq-live|dashliq-live)\/index\.html$/.test(pathname)) {
+    res.setHeader('Content-Security-Policy', securityHeaders['Content-Security-Policy'].replace("frame-ancestors 'none'", "frame-ancestors 'self'"));
+    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  }
+
+  const localizedAsset = /^\/(pt|en|es)\/(.+)$/.exec(pathname);
+  const submersoAsset = localizedAsset && /^(?:fonts|projects|lettering|frames|wreck|creatures)\/|^[a-z0-9-]+\.(?:css|js|webp|png|frag)$/.test(localizedAsset[2]);
+  let file = submersoAsset
+    ? path.resolve(root, 'submerso', localizedAsset[2])
+    : path.resolve(root, '.' + pathname);
   if (!file.startsWith(root + path.sep) && file !== root) {
     res.writeHead(404);
     return res.end();

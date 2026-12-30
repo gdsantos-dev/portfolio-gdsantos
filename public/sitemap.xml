@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://gdsantos-dev.com/pt/</loc>
@@ -19,6 +19,78 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://gdsantos-dev.com/es/" />
   </url>
   <url>
+    <loc>https://gdsantos-dev.com/pt/projetos.html</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://gdsantos-dev.com/pt/projetos.html" />
+    <xhtml:link rel="alternate" hreflang="en-US" href="https://gdsantos-dev.com/en/projetos.html" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://gdsantos-dev.com/es/projetos.html" />
+  </url>
+  <url>
+    <loc>https://gdsantos-dev.com/en/projetos.html</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://gdsantos-dev.com/pt/projetos.html" />
+    <xhtml:link rel="alternate" hreflang="en-US" href="https://gdsantos-dev.com/en/projetos.html" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://gdsantos-dev.com/es/projetos.html" />
+  </url>
+  <url>
+    <loc>https://gdsantos-dev.com/es/projetos.html</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://gdsantos-dev.com/pt/projetos.html" />
+    <xhtml:link rel="alternate" hreflang="en-US" href="https://gdsantos-dev.com/en/projetos.html" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://gdsantos-dev.com/es/projetos.html" />
+  </url>
+  <url>
+    <loc>https://gdsantos-dev.com/pt/orliqme.html</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://gdsantos-dev.com/pt/orliqme.html" />
+    <xhtml:link rel="alternate" hreflang="en-US" href="https://gdsantos-dev.com/en/orliqme.html" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://gdsantos-dev.com/es/orliqme.html" />
+  </url>
+  <url>
+    <loc>https://gdsantos-dev.com/en/orliqme.html</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://gdsantos-dev.com/pt/orliqme.html" />
+    <xhtml:link rel="alternate" hreflang="en-US" href="https://gdsantos-dev.com/en/orliqme.html" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://gdsantos-dev.com/es/orliqme.html" />
+  </url>
+  <url>
+    <loc>https://gdsantos-dev.com/es/orliqme.html</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://gdsantos-dev.com/pt/orliqme.html" />
+    <xhtml:link rel="alternate" hreflang="en-US" href="https://gdsantos-dev.com/en/orliqme.html" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://gdsantos-dev.com/es/orliqme.html" />
+  </url>
+  <url>
+    <loc>https://gdsantos-dev.com/pt/cuthub.html</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://gdsantos-dev.com/pt/cuthub.html" />
+    <xhtml:link rel="alternate" hreflang="en-US" href="https://gdsantos-dev.com/en/cuthub.html" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://gdsantos-dev.com/es/cuthub.html" />
+  </url>
+  <url>
+    <loc>https://gdsantos-dev.com/en/cuthub.html</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://gdsantos-dev.com/pt/cuthub.html" />
+    <xhtml:link rel="alternate" hreflang="en-US" href="https://gdsantos-dev.com/en/cuthub.html" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://gdsantos-dev.com/es/cuthub.html" />
+  </url>
+  <url>
+    <loc>https://gdsantos-dev.com/es/cuthub.html</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://gdsantos-dev.com/pt/cuthub.html" />
+    <xhtml:link rel="alternate" hreflang="en-US" href="https://gdsantos-dev.com/en/cuthub.html" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://gdsantos-dev.com/es/cuthub.html" />
+  </url>
+  <url>
+    <loc>https://gdsantos-dev.com/pt/dashliq.html</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://gdsantos-dev.com/pt/dashliq.html" />
+    <xhtml:link rel="alternate" hreflang="en-US" href="https://gdsantos-dev.com/en/dashliq.html" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://gdsantos-dev.com/es/dashliq.html" />
+  </url>
+  <url>
+    <loc>https://gdsantos-dev.com/en/dashliq.html</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://gdsantos-dev.com/pt/dashliq.html" />
+    <xhtml:link rel="alternate" hreflang="en-US" href="https://gdsantos-dev.com/en/dashliq.html" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://gdsantos-dev.com/es/dashliq.html" />
+  </url>
+  <url>
+    <loc>https://gdsantos-dev.com/es/dashliq.html</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://gdsantos-dev.com/pt/dashliq.html" />
+    <xhtml:link rel="alternate" hreflang="en-US" href="https://gdsantos-dev.com/en/dashliq.html" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://gdsantos-dev.com/es/dashliq.html" />
+  </url>
+  <url>
     <loc>https://gdsantos-dev.com/pt/projeto/?id=scoutliq</loc>
     <xhtml:link rel="alternate" hreflang="pt-BR" href="https://gdsantos-dev.com/pt/projeto/?id=scoutliq" />
     <xhtml:link rel="alternate" hreflang="en-US" href="https://gdsantos-dev.com/en/projeto/?id=scoutliq" />
@@ -35,23 +107,5 @@
     <xhtml:link rel="alternate" hreflang="pt-BR" href="https://gdsantos-dev.com/pt/projeto/?id=scoutliq" />
     <xhtml:link rel="alternate" hreflang="en-US" href="https://gdsantos-dev.com/en/projeto/?id=scoutliq" />
     <xhtml:link rel="alternate" hreflang="es" href="https://gdsantos-dev.com/es/projeto/?id=scoutliq" />
-  </url>
-  <url>
-    <loc>https://gdsantos-dev.com/pt/projeto/?id=dashliq</loc>
-    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://gdsantos-dev.com/pt/projeto/?id=dashliq" />
-    <xhtml:link rel="alternate" hreflang="en-US" href="https://gdsantos-dev.com/en/projeto/?id=dashliq" />
-    <xhtml:link rel="alternate" hreflang="es" href="https://gdsantos-dev.com/es/projeto/?id=dashliq" />
-  </url>
-  <url>
-    <loc>https://gdsantos-dev.com/en/projeto/?id=dashliq</loc>
-    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://gdsantos-dev.com/pt/projeto/?id=dashliq" />
-    <xhtml:link rel="alternate" hreflang="en-US" href="https://gdsantos-dev.com/en/projeto/?id=dashliq" />
-    <xhtml:link rel="alternate" hreflang="es" href="https://gdsantos-dev.com/es/projeto/?id=dashliq" />
-  </url>
-  <url>
-    <loc>https://gdsantos-dev.com/es/projeto/?id=dashliq</loc>
-    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://gdsantos-dev.com/pt/projeto/?id=dashliq" />
-    <xhtml:link rel="alternate" hreflang="en-US" href="https://gdsantos-dev.com/en/projeto/?id=dashliq" />
-    <xhtml:link rel="alternate" hreflang="es" href="https://gdsantos-dev.com/es/projeto/?id=dashliq" />
   </url>
 </urlset>
