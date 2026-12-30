@@ -23,7 +23,7 @@ void main(){
  N=mat3(modelMatrix)*normal;
  #ifdef HULL
  wood=detail;
- if(detail.z>1.5){
+ if(detail.z>1.5&&detail.z<2.5){
     float w=wood.y*wood.y;
     float a=t*.49+P.x*1.58-2.3*wood.y;
     P+=w*vec3(.118*sin(a),.047*sin(a+.36),.091*cos(a*.81));
@@ -43,7 +43,7 @@ export function makeNoise(){
 
 // Shared lighting inputs belong to the host. Only dispose the hull's own resources.
 export function hull(uniforms,lite=false,prepared=null){
- const oak=prepared?timberTexture(prepared.oak):timber();
+ const oak=prepared?timberTexture(prepared.oak):timber(lite);
  let geometry;
  if(prepared){
   geometry=new T.BufferGeometry();

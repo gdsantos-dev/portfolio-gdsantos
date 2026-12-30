@@ -11,7 +11,11 @@ vec4 waveField(vec2 p,float lod){return mix(textureLod(currentField,p,lod),textu
 float waterLight(vec3 pos){
  vec2 a=(pos.xz-pos.y*sun.xz/sun.y)/24.;
  vec2 slope=(waveField(a,1.7).rg*255.-128.)*.00404;
+ #ifdef LOW
+ vec2 f=vec2(0.);
+ #else
  vec2 f=(waveField(a*3.7+vec2(.35,.27),2.6).ba*255.-128.)*.00404;
+ #endif
  vec2 cover=min(vec2(1.),vec2(resolution.x/resolution.y/1.5,1.5*resolution.y/resolution.x));
  vec2 q=(gl_FragCoord.xy/resolution-.5)*vec2(1.,-1.)*cover+.5;
  q.y+=.46*d;
@@ -25,36 +29,53 @@ void main(){
  vec3 nor=normalize(N);if(dot(nor,V)<0.)nor=-nor;
  float range=distance(cameraPosition,P);
  vec2 uv=wood.z>.5?vec2(wood.x*.29,wood.y*.23+wood.x*.006):vec2(P.x-.59*P.z,P.y+.117*P.x-.14*P.z)*vec2(.38,.88);
- vec4 fibers=texture2D(oak,uv,.38);
- float patches=.64*n(P.xy*2.38)+.36*n(P.zy*6.7);
- float age=.55+.62*patches+.27*n(P.xy*12.5);
- float deposit=.76+.24*n(P.xy*3.2+P.z);
- vec3 base=pow(pigment,vec3(1.54))*vec3(.63,.62,.7)*age*(.52+fibers.x*.77);
- float up=clamp(nor.y,0.,1.);
- float silt=smoothstep(.47,.86,patches+.12*up);
- base=mix(base,vec3(.17,.11,.09),.44*silt);
- nor=normalize(nor+vec3(fibers.ba-.5,0.)*.22);
+ uv.y+=.022*n(uv*vec2(11.,17.))+.0045*n(uv*vec2(83.,99.));
+ vec4 fibers=texture2D(oak,uv,-.3);
+ vec2 plane=vec2(P.x-.73*P.z,P.y+.14*P.x);
+ float patches=.49*n(plane*2.77)+.28*n(plane*9.27)+.23*n(plane*43.);
+ float age=smoothstep(.16,.78,patches);
+ float deposit=.82+.18*n(plane*3.2);
+ float cut=smoothstep(.46,.75,n(uv*vec2(9.,133.)))*smoothstep(.43,.68,n(uv*vec2(7.,21.)));
+ float fissure=clamp(fibers.x*1.38-.16*cut,0.,1.);
+ vec3 base=pow(pigment,vec3(1.61))*vec3(.79,.775,.78)*(.52+.89*age)*(.35+fissure);
+ float up=max(nor.y,0.);
+ float silt=smoothstep(.57,.82,patches+.17*up);
+ base=mix(base,vec3(.261,.213,.188)*length(pigment),.79*silt);
+ float iron=step(2.5,wood.z);
+ vec3 oxide=mix(vec3(.023,.018,.017),vec3(.18,.081,.039),age*age);
+ base=mix(base,oxide*(.34+.86*patches)*(.43+.98*length(pigment)),iron);
+ vec3 a1=dFdx(P),a2=dFdy(P);
+ vec2 b1=dFdx(uv),b2=dFdy(uv);
+ vec3 T=cross(a2,nor)*b1.x+cross(nor,a1)*b2.x,B=cross(a2,nor)*b1.y+cross(nor,a1)*b2.y;
+ nor=normalize(nor+((fibers.b-.5)*T+(fibers.a-.5)*B)*1.54*inversesqrt(max(1.e-14,max(dot(T,T),dot(B,B)))));
+ // Broad scattered skylight reaches the open bow even on downward facing strakes.
  float nl=max(.0,dot(nor,sun));
+ vec3 path=P-sun*(P.y/sun.y);
+ float diffuse=.23+.49*max(dot(nor,normalize(vec3(-.68,.22,.69))),0.);
+ float transport=.68+.30*smoothstep(-.66,.75,sin(dot(path.xz,vec2(.95,.46))*.67+.3*sin(P.z)));
 
  vec3 H=normalize(V+sun);
  float a=.55+.28*fibers.g;
  float nh=clamp(dot(nor,H),0.,1.);
  float D=a*a/pow(1.+nh*nh*(a*a-1.),2.);
- float spec=.007*D*(.4+.6*nl);
+ float spec=.004*D*(.4+.6*nl);
  float light=waterLight(P);
  float elevation=smoothstep(-.3,4.2,P.y);
- vec3 key=vec3(2.74,1.05,.71)*(base*nl+spec)*(.15+.85*elevation)*light;
- vec3 ambient=vec3(.075,.016,.018)*base;
+ vec3 key=vec3(2.43,1.27,1.035)*(base*nl+spec)*(.32+.68*elevation)*light*transport;
+ key+=vec3(1.62,1.04,.931)*base*diffuse*(.36+.64*elevation)*(.53+.47*light);
+ vec3 ambient=vec3(.193,.085,.098)*base;
  vec3 lit=pow(ambient+key,vec3(.48));
  // Integrate sediment along the view path. The bottom and the lee of the wreck
  // become more turbid. All fragments use world coordinates, independent of screen position.
- float optical=.025*range;
+ float optical=.019*range;
  for(int k=0;k<5;k++){
    vec3 q=mix(cameraPosition,P,(float(k)+.5)/5.);
-   float lee=smoothstep(-5.05,-1.1,q.x+.21*(q.y-3.))*(1.-smoothstep(-10.,-6.,q.z));
-   optical+=range*.2*(.36*exp(-max(-.8,q.y)*1.18)+lee*1.77+.18*smoothstep(4.,9.,q.y));
+   float lee=smoothstep(-4.18,-1.26,q.x+.21*(q.y-3.))*(1.-smoothstep(-10.,-6.,q.z));
+   optical+=range*.2*(.207*exp(-max(-.8,q.y)*1.18)+lee*1.12+.108*smoothstep(4.,9.,q.y));
  }
- float trans=exp(-density*optical-.77*(1.-smoothstep(.4,2.55,P.y)));
- vec3 shade=lit*vec3(.92,.76,.78)*deposit*mix(1.,.81,d);
+ float contact=smoothstep(-.28,1.69,P.y);
+ float trans=exp(-density*optical-.73*(1.-contact));
+ lit*=.44+.56*contact;
+ vec3 shade=lit*vec3(.985,.945,.97)*deposit*mix(1.,.81,d);
  gl_FragColor=vec4(shade,trans);
 }`;

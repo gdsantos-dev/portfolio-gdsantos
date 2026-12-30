@@ -4,7 +4,7 @@ export function seabedOffset(scroll,extent){return Math.max(0,extent-scroll)}
 export const seabedPreload=width=>width<700?2.6:1.9;
 // The geometry and oak grain are static; building them does not need the UI thread.
 function prepareAssets(lite){
- if(lite||!window.Worker)return Promise.resolve(null);
+ if(!window.Worker)return Promise.resolve(null);
  return new Promise(resolve=>{
   let worker,timer;
   const finish=data=>{clearTimeout(timer);worker?.terminate();resolve(data)};

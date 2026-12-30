@@ -1,8 +1,8 @@
 import * as T from './three.js';
 import {noise} from './geometry.js';
 // Tileable grain with anisotropic checking. R albedo, G roughness, BA tangent slope.
-export function timber(){
- const w=1024,h=512,data=new Uint8Array(4*w*h),height=new Float32Array(w*h);
+export function timber(lite=false){
+ const w=lite?512:1024,h=w/2,data=new Uint8Array(4*w*h),height=new Float32Array(w*h);
  const sat=x=>Math.min(1,Math.max(0,x));
  function tile(x,y,a,b){
    x-=Math.floor(x);y-=Math.floor(y);
@@ -13,9 +13,9 @@ export function timber(){
    const i=y*w+x,u=x/w,v=y/h;
    const knot=Math.exp(-((u-.37)**2*155+(v-.44)**2*284));
    const warp=v+.024*tile(u,v,7,4)+.002*tile(u,v,55,18)+.045*knot;
-   const streak=tile(u,warp,9,139),pore=noise(x*.68,y*.83);
+   const streak=tile(u,warp,9,lite?80:139),pore=noise(x*.68,y*.83);
    const dark=sat((.82-Math.abs(tile(u,warp,4,63)))*1.54);
-   const groove=sat((tile(u,warp,11,224)-.42)*4);
+   const groove=sat((tile(u,warp,11,lite?104:224)-.42)*4);
    const ring=Math.sin(396*warp+streak+6*knot);
    const stain=tile(u,v,9,15);
    height[i]=.15*ring+.23*streak-.45*groove+.12*pore+.18*dark;
@@ -31,7 +31,8 @@ export function timber(){
 }
 
 export function timberTexture(data){
- const tex=new T.DataTexture(data,1024,512);
+ const w=data.length===524288?512:1024;
+ const tex=new T.DataTexture(data,w,w/2);
  tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.magFilter=T.LinearFilter;
  tex.minFilter=T.LinearMipMapLinearFilter;tex.generateMipmaps=true;tex.needsUpdate=true;
  return tex;

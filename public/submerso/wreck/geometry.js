@@ -24,7 +24,7 @@ export function batch(){
    for(let i=0;i<a.length;i+=3){
      p.push(a[i],a[i+1],a[i+2]);n.push(b[i],b[i+1],b[i+2]);
      const color=typeof col==='function'?col(a[i],a[i+1],a[i+2],i/3):col;
-     if(attr)detail.push(...attr(i/3));else detail.push(a[i],a[i+1],0);
+     if(attr)detail.push(...attr(i/3));else detail.push(a[i],a[i+1],col.iron?3:0);
      c.push(color[0],color[1],color[2]);
    }
    if(g.index)for(const i of g.index.array)idx.push(i+off);
