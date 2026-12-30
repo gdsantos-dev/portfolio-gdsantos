@@ -27,6 +27,16 @@ try{
    check(!html.includes('id="hud"')&&!html.includes('id="pause"'),path+' no test HUD');
    if(!route)check(html.includes(labels[lang])&&html.includes('id="contato"')&&html.includes('locale-links'),path+' localized home');
    if(route==='projetos.html')check(['ORLIQ.me','CutHub','DashLIQ'].every(x=>html.includes(x)),path+' three projects');
+   const caseDepths={'orliqme.html':'.15','cuthub.html':'.52','dashliq.html':'.93'};
+   if(caseDepths[route]){
+    check(html.includes('data-ocean-depth="'+caseDepths[route]+'"'),path+' case depth');
+    const next={'orliqme.html':'cuthub.html','cuthub.html':'dashliq.html'}[route];
+    check(next?html.includes('class="case-next" href="'+next+'"'):!html.includes('class="case-next"'),path+' sequential navigation');
+    check((html.match(/href="projetos.html"/g)||[]).length===1,path+' single gallery navigation');
+    if(route==='orliqme.html')check(html.includes('data-src="projects/orliq-live/index.html"')&&!html.includes('projects/orliq-me.jpg'),path+' live only');
+    if(route==='dashliq.html')check(html.includes('data-src="projects/dashliq-live/index.html"'),path+' animated demo');
+
+   }
    const links=[...html.matchAll(/(?:href|src|data-src|srcset)="([^"]+)"/g)].map(m=>m[1]).filter(s=>s&&!s.startsWith('#')&&!s.startsWith('?')&&!/^(https?:|mailto:|tel:)/.test(s));
    for(const href of new Set(links)){
     const url=new URL(href,origin+path);

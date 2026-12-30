@@ -33,30 +33,11 @@ html{scroll-behavior:smooth;scrollbar-width:none}html::-webkit-scrollbar{display
 
 .showcase{padding-block:clamp(2.25rem,5.4vh,4.5rem)}
 .showcase .frame{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:clamp(.65rem,1.75vw,1.8rem);row-gap:1.25rem;align-items:start}
-.case-head :is(h1,h2,h3){font-family:Bodoni,Georgia,serif;font-weight:700;font-size:clamp(3.1rem,6.3vw,6.9rem);line-height:.98;letter-spacing:-.035em}
-.case-head>span{font-size:.79rem;display:block;margin-top:.55rem;color:var(--ruby)}
-.case-intro{align-self:end;max-width:49ch}
-.case-intro p,.lab-notes p{font-size:clamp(.97rem,1.4vw,1.13rem);line-height:1.6;color:var(--muted)}
 .showcase .visual{min-width:0;position:relative;align-self:start}
 .shot{display:block;width:100%;padding:0;min-height:0;cursor:zoom-in}
-.visual img{display:block;width:100%;height:auto;box-shadow:0 18px 55px #08000655}
-.visual figcaption{display:flex;justify-content:space-between;gap:.75rem;font-size:.72rem;letter-spacing:.02em;color:var(--muted);line-height:1.45;margin-top:.55rem}
 .visual figcaption span,.visual figcaption a{color:var(--ruby);text-align:right}
 .case-notes,.roles{margin:0;display:grid;gap:clamp(.85rem,2vw,1.75rem)}
 .case-notes{grid-template-columns:repeat(3,minmax(0,1fr))}
-.case-notes dt,.roles dt{font-size:1.03rem;color:var(--ink);margin-bottom:.35rem}
-.case-notes dd,.roles dd{font-size:clamp(.9rem,1.25vw,1.03rem);line-height:1.5;margin:0;color:var(--muted);max-width:35ch}
-.stack{font-size:.81rem;letter-spacing:.025em;color:var(--ruby);line-height:1.5}
-.dash .case-head{grid-column:1/7;grid-row:1}.dash .case-intro{grid-column:8/13;grid-row:1}
-.dash .visual{grid-column:1/13;grid-row:2;max-width:1150px;width:100%;justify-self:center}
-.dash .case-notes{grid-column:1/13;grid-row:3}.dash .stack{grid-column:1/13;grid-row:4}
-.cut .case-head{grid-column:5/13;grid-row:1;justify-self:end;text-align:right}
-.cut .case-intro{grid-column:1/5;grid-row:1}
-.cut .visual{grid-column:5/13;grid-row:2}.cut .roles{grid-column:1/5;grid-row:2;align-self:center}
-.cut .stack{grid-column:5/13;grid-row:3}
-.lab .case-head{grid-column:1/7;grid-row:1}.lab .case-intro{grid-column:8/13;grid-row:1}
-.lab .visual{grid-column:1/9;grid-row:2}.lab .lab-notes{grid-column:9/13;grid-row:2;align-self:end}
-.lab-notes .stack{margin-top:.7rem;font-size:.81rem;color:var(--ruby)}
 .project-link{display:inline-flex;color:var(--ruby);margin-top:.6rem;font-size:.97rem}
 .contact{padding-block:clamp(2.8rem,7vh,5rem) clamp(6rem,15vh,11rem)}
 .contact .frame{display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr);align-items:center;gap:clamp(1.4rem,5vw,5rem)}
@@ -88,19 +69,7 @@ button[aria-pressed=true]{color:#fff}
 
 .showcase{padding-block:1.7rem 2rem}
 .showcase .frame{display:flex;flex-direction:column;align-items:stretch;gap:.9rem}
-.case-head :is(h1,h2,h3){font-size:clamp(2.65rem,10.6vw,4.4rem);line-height:1}
-.case-head>span{font-size:.74rem;margin-top:.2rem}
-.cut .case-head{text-align:left}
-.case-intro{max-width:none;align-self:stretch}
-.case-intro p,.lab-notes p{font-size:1rem;line-height:1.55;color:var(--ink)}
 .showcase .visual{align-self:stretch;margin-inline:-.25rem}
-.visual figcaption{font-size:.68rem;margin:.45rem .25rem 0}
-.case-notes,.roles{display:flex;flex-direction:column;gap:.8rem;margin-top:.25rem}
-.case-notes>div,.roles>div{display:grid;grid-template-columns:minmax(5.9rem,.75fr) minmax(0,1.4fr);gap:.65rem;align-items:baseline}
-.case-notes dt,.roles dt{font-size:.98rem}
-.case-notes dd,.roles dd{font-size:.92rem;line-height:1.45}
-.stack{font-size:.77rem}
-.lab .lab-notes{align-self:stretch}
 .contact{padding-block:2.4rem 6rem}
 .contact .frame{display:block}
 .contact h2{font-size:1.24rem}
@@ -150,9 +119,7 @@ button[aria-pressed=true]{color:#fff}
 .next-exhibit:hover{color:white}
 html:has(body.gallery-region){scroll-snap-type:y proximity}
 .depth-exhibit{scroll-snap-align:start}
-.case-nav{display:flex;gap:1.5rem;padding:clamp(2rem,5vh,4rem) var(--edge) 0;max-width:1680px;margin:auto;color:var(--muted);font-size:.93rem}
 .case-nav a{min-height:44px;display:inline-flex;align-items:center}
-.case-page .showcase{padding-top:1.25rem}
 @media(max-width:780px){
 .depth-gallery .depth-exhibit{max-width:620px;gap:clamp(1rem,3vh,1.65rem);padding-block:1.5rem 2.5rem}
 .depth-header{flex-direction:column;align-items:flex-start;gap:.7rem}
@@ -164,7 +131,6 @@ html:has(body.gallery-region){scroll-snap-type:y proximity}
 .depth-copy .gate-link{font-size:1.02rem}
 .depth-navigation{justify-content:flex-end}
 }
-@media(max-width:780px){.case-nav{padding-top:1.8rem}}
 
 .home-content{max-width:1160px;min-height:100svh;display:flex;flex-direction:column;justify-content:center;position:relative;isolation:isolate;margin:auto;padding:clamp(3rem,8vh,6rem) var(--edge) clamp(4rem,10vh,7rem)}
 .home-content::before{content:"";position:absolute;z-index:-1;pointer-events:none;inset:0 -30vw;background:radial-gradient(ellipse 36% 49% at 42% 49%,#56102037,transparent 100%)}
@@ -250,3 +216,59 @@ body.seabed-home:not(:has(.seabed-end)) #wreck-fallback{visibility:hidden}
 .locale-links{display:flex;gap:1rem;margin-left:auto;padding-left:1rem;color:#bda2a8;font-size:.8rem;pointer-events:auto}
 .locale-links a{display:inline-flex;min-height:44px;align-items:center;justify-content:center;min-width:28px}
 .locale-links a[aria-current=page],.locale-links a:hover{color:var(--ink)}
+
+/* Individual projects are regions, not a second copy of the exhibit gallery. */
+.case-ruby .water{background:#390a17}
+.case-mid .water{background:#18050d}
+.deep-case .water{background:#080306}
+.case-page{min-height:100svh;padding-bottom:clamp(2.5rem,5vh,4.5rem)}
+.case-page .case-nav{display:flex;max-width:1680px;margin:auto;padding:clamp(1.25rem,3.6vh,2.75rem) var(--edge) 0;font-size:.95rem;gap:clamp(1rem,3vw,2.25rem);color:#e5cdd1}
+.case-page .showcase{padding-top:clamp(1.75rem,4.2vh,3.6rem);padding-bottom:2rem}
+.case-page .showcase .frame{transform:none;opacity:1;row-gap:clamp(1.35rem,3vw,2.5rem)}
+.case-page .case-head{grid-column:1/7;grid-row:1;justify-self:start;text-align:left}
+.case-page .case-head h1{font:400 clamp(3.5rem,6vw,6.2rem)/1.02 CartaNautica,Georgia,serif;letter-spacing:-.04em;color:#f3e5df}
+.case-page .case-head>span{display:block;font-size:.9rem;color:#e3c7ca;margin-top:.5rem}
+.case-page .case-intro{grid-column:8/13;grid-row:1;align-self:center}
+.case-page .case-intro p{font-size:clamp(1.04rem,1.5vw,1.26rem);line-height:1.6;color:#f0e4e2}
+.case-page .visual{margin:0}
+.case-page .visual img{display:block;width:100%;height:auto}
+.case-page .visual figcaption{display:flex;justify-content:space-between;gap:.75rem;font-size:.82rem;line-height:1.45;margin-top:.75rem;color:#e0c7ca}
+.case-page .case-details h2,.case-page .lab-notes h2{font:400 clamp(1.5rem,2.65vw,2.3rem)/1.1 CartaNautica,Georgia,serif;letter-spacing:-.015em;color:#f3e5df;margin-bottom:1.05rem}
+.case-page .case-details>p{font-size:1rem;line-height:1.55;color:#e5d8d6;margin-bottom:1.4rem;max-width:58ch}
+.case-page .case-notes dt,.case-page .roles dt{font-size:1.05rem;color:#f2eae5;margin-bottom:.35rem}
+.case-page .case-notes dd,.case-page .roles dd{margin:0;max-width:35ch;font-size:.98rem;color:#e5d8d6;line-height:1.55}
+.case-page .stack{font-size:.86rem;line-height:1.5;letter-spacing:.025em;color:#dda9b3}
+.case-page .lab .visual{grid-column:1/9;grid-row:2}
+.case-page .lab .lab-notes{grid-column:9/13;grid-row:2;align-self:center}
+.case-page .lab .case-notes{grid-template-columns:1fr;gap:1.1rem}
+.case-page .lab-notes .stack{margin-top:1.5rem}
+.case-page .lab-notes .project-link{margin-top:.7rem;font-size:1rem;text-decoration:none}
+.case-page .cut .case-details{grid-column:1/5;grid-row:2;align-self:center}
+.case-page .cut .visual{grid-column:5/13;grid-row:2}
+.case-page .cut .stack{grid-column:5/13;grid-row:3}
+.case-page .dash .visual{grid-column:1/13;grid-row:2;max-width:1060px;width:100%;justify-self:center}
+.case-page .dash .case-details{grid-column:1/13;grid-row:3}
+.case-page .dash .stack{grid-column:1/13;grid-row:4}
+.case-page .project-end{padding-block:0 1rem}
+.case-page .project-end .frame{transform:none;opacity:1;justify-content:flex-end}
+.case-page .case-next{flex-direction:column;align-items:flex-end;gap:.35rem;min-height:44px;color:#f0d7d7;text-decoration:none}
+.case-next small{font-size:.82rem;color:#dbb6bf}
+.case-next span{font:400 1.65rem/1.15 CartaNautica,Georgia,serif}
+.case-page .case-next:hover,.case-page .project-link:hover{color:white}
+@media(max-width:780px){
+ .case-page .case-nav{padding-top:1.15rem}
+ .case-page .showcase{padding-top:1.6rem}
+ .case-page .showcase .frame{gap:1.3rem}
+ .case-page .case-head h1{font-size:clamp(2.9rem,12vw,4.4rem)}
+ .case-page .case-head>span{display:block;font-size:.84rem}
+ .case-page .case-intro p{font-size:1.025rem}
+ .case-page .visual figcaption{font-size:.76rem;gap:.65rem}
+ .case-page .lab-notes,.case-page .case-details{padding-top:.65rem}
+ .case-page .case-details h2,.case-page .lab-notes h2{margin-bottom:.85rem}
+ .case-page .case-details>p{margin-bottom:1.05rem}
+ .case-page .case-notes,.case-page .roles{display:grid;grid-template-columns:1fr;gap:1.05rem}
+ .case-page .case-notes>div,.case-page .roles>div{display:block}
+ .case-page .case-notes dt,.case-page .roles dt{margin-bottom:.15rem}
+ .case-page .case-notes dd,.case-page .roles dd{max-width:none}
+ .case-page .project-end{padding-top:1.2rem}
+}
