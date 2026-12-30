@@ -11,6 +11,9 @@ export function noise(x,z){
  const a=(i&255),b=(i+1)&255,c=(j&255)*256,d=((j+1)&255)*256;
  return (1-v)*(values[c+a]*(1-u)+values[c+b]*u)+v*(values[d+a]*(1-u)+values[d+b]*u);
 }
+export function fb(x,z){
+ return noise(x,z)+.48*noise(2.32*z+21,1.91*x)+.24*noise(4.32*x,4.41*z)+.12*noise(-9.17*z,9.81*x);
+}
 // Assemble static parts in world coordinates. Vertex colour holds surface pigment.
 export function batch(){
  const p=[],n=[],c=[],detail=[],idx=[];
