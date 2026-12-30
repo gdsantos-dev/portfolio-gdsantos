@@ -27,7 +27,11 @@ export function timber(){
    data[j*4+2]=255*sat(.5+.31*(height[i?j-1:j+w-1]-height[i===w-1?j-w+1:j+1]));
    data[j*4+3]=255*sat(.5+.32*(height[(j+w*h-w)%(w*h)]-height[(j+w)%(w*h)]));
  }
- const tex=new T.DataTexture(data,w,h);
+ return timberTexture(data);
+}
+
+export function timberTexture(data){
+ const tex=new T.DataTexture(data,1024,512);
  tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.magFilter=T.LinearFilter;
  tex.minFilter=T.LinearMipMapLinearFilter;tex.generateMipmaps=true;tex.needsUpdate=true;
  return tex;

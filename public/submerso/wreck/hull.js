@@ -1,6 +1,6 @@
 import * as T from './three.js';
 import {wreck} from './wreck.js';
-import {timber} from './timber.js';
+import {timber,timberTexture} from './timber.js?v=78';
 import {random} from './geometry.js';
 import {surface} from './light.js';
 export const vertex=`
@@ -42,9 +42,15 @@ export function makeNoise(){
 }
 
 // Shared lighting inputs belong to the host. Only dispose the hull's own resources.
-export function hull(uniforms,lite=false){
- const oak=timber();
- const mesh=new T.Mesh(wreck(lite),new T.ShaderMaterial({
+export function hull(uniforms,lite=false,prepared=null){
+ const oak=prepared?timberTexture(prepared.oak):timber();
+ let geometry;
+ if(prepared){
+  geometry=new T.BufferGeometry();
+  for(const [name,array] of Object.entries(prepared.attributes))geometry.setAttribute(name,new T.BufferAttribute(array,3));
+  geometry.setIndex(new T.BufferAttribute(prepared.index,1));
+ }else geometry=wreck(lite);
+ const mesh=new T.Mesh(geometry,new T.ShaderMaterial({
     defines:lite?{LOW:1,HULL:1}:{HULL:1},
     uniforms:{...uniforms,oak:{value:oak}},
     vertexShader:vertex,fragmentShader:surface,side:T.DoubleSide,transparent:true,depthWrite:true,forceSinglePass:true

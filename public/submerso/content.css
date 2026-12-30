@@ -230,7 +230,8 @@ html:has(body.gallery-region){scroll-snap-type:y proximity}
 }
 
 /* The ship and sediment share the ocean viewport, behind all content. */
-body:has(.seabed-end){position:relative}
+body.seabed-home{position:relative}
+body.seabed-home:not(:has(.seabed-end)) #wreck-fallback{visibility:hidden}
 #wreck,#wreck-poster{position:absolute;inset:auto 0 0;width:100%;height:100dvh;pointer-events:none;filter:brightness(.86)}
 #wreck-poster{object-fit:cover}#wreck-poster[hidden]{display:none}
 @media(max-width:780px) and (max-aspect-ratio:9/10){

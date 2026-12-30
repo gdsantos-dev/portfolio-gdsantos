@@ -1,5 +1,5 @@
 import * as T from './three.js';
-import {hull,makeNoise} from './hull.js';
+import {hull,makeNoise} from './hull.js?v=78';
 import {frame} from './camera.js';
 
 const groundVertex=`
@@ -29,14 +29,14 @@ function texture(){const field=new T.DataTexture(new Uint8Array(128*128*4).fill(
  field.wrapS=field.wrapT=T.RepeatWrapping;field.magFilter=T.LinearFilter;field.minFilter=T.LinearMipmapLinearFilter;
  field.generateMipmaps=true;field.needsUpdate=true;return field;
 }
-export function createSeabed(canvas,lite=false){
+export function createSeabed(canvas,lite=false,prepared=null){
  const context=canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'low-power',premultipliedAlpha:true});
  if(!context)throw Error('WebGL2 unavailable');
  const r=new T.WebGLRenderer({canvas,context,alpha:true,antialias:true,premultipliedAlpha:true});
  r.setClearColor(0,0);const scene=new T.Scene(),cam=new T.PerspectiveCamera(54,1,.1,90);
  const grain=makeNoise(),current=texture(),next=texture(),sun=new T.Vector3(-.55,1,.36).normalize();
  const u={t:{value:0},grain:{value:grain},sun:{value:sun},currentField:{value:current},nextField:{value:next},blend:{value:0},density:{value:1},resolution:{value:new T.Vector2()},mobileGround:{value:0},d:{value:1}};
- const asset=hull(u,lite);
+ const asset=hull(u,lite,prepared);
  const bedGeometry=new T.PlaneGeometry(80,80).rotateX(-Math.PI/2);
  const bed=new T.Mesh(bedGeometry,new T.ShaderMaterial({uniforms:u,vertexShader:groundVertex,fragmentShader:groundFragment,transparent:true,depthWrite:false,side:T.DoubleSide}));
  bed.position.set(0,-1.35,-19);bed.renderOrder=-1;

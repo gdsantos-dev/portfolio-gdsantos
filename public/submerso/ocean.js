@@ -7,7 +7,7 @@ import {drawMarineSnow} from './marine-snow.js?v=75';
 import {drawAbyssalPulse} from './pulso-abissal.js';
 import {createWake} from './cursor-wake.js';
 import {createContentRefraction} from './content-refraction.js?v=76';
-import {createSeabedLayer} from './seabed.js?v=74';
+import {createSeabedLayer,seabedPreload} from './seabed.js?v=78';
 const $ = id => document.getElementById(id);
 let ocean=$('ocean');
 const fallback=$('fallback'),life=$('life');
@@ -242,7 +242,7 @@ function renderWater(){
  if(remote){
   if(remote.busy)return;
   remote.busy=true;remote.last=performance.now();
-  const seabed=!!$('wreck')&&document.documentElement.scrollHeight-height-scrollY<height*2.9;
+  const seabed=!!$('wreck')&&document.documentElement.scrollHeight-height-scrollY<height*(seabedPreload(width)+.3);
   remote.worker.postMessage({type:'render',...view,pixelWidth,pixelHeight,wakeField,seabed});
   const state=remote;state.timeout=setTimeout(()=>remoteFailed(state),5000);
   return;
