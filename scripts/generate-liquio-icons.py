@@ -19,12 +19,12 @@ for size, name in (
     source.resize((size, size), Image.Resampling.NEAREST).save(output, optimize=True)
     print(f"{output.relative_to(root)}: {size}x{size}")
 
-# Browser favicons retain the original G identity; mobile homescreen icons stay Liquio.
+# Browser favicons retain the Órbita identity; mobile homescreen icons stay Liquio.
 from io import BytesIO
 import cairosvg
 
 svg = (assets / "favicon.svg").read_bytes()
 g = Image.open(BytesIO(cairosvg.svg2png(bytestring=svg, output_width=192, output_height=192))).convert("RGBA")
 g.resize((32, 32), Image.Resampling.LANCZOS).save(assets / "favicon-32.png", optimize=True)
-g.save(root / "public" / "favicon.ico", format="ICO", sizes=[(16, 16), (32, 32), (48, 48)])
-print("Crimson G browser favicons + Liquio iOS/Android icons generated")
+g.save(root / "public" / "favicon.ico", format="ICO", sizes=[(16, 16), (32, 32), (48, 48), (64, 64)])
+print("Órbita browser favicons + Liquio iOS/Android icons generated")

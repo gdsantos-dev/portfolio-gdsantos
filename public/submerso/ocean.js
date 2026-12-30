@@ -18,7 +18,7 @@ const refractContent=experiment?createContentRefraction():null;
 const drawSeabed=legacy?()=>{}:createSeabedLayer();
 const fieldFrames=[null,null];
 const image=new Image(), surfaceImage=new Image(), palette=new Image();
-let shaderSource, waves, pair, step=-1, period=0;
+let shaderSource, waves, pair, step=-1;
 const fps=20;
 let worker, nextRequest=0;
 const buffer=new Map();
@@ -28,7 +28,7 @@ function stopWorker(){
 }
 function prepareWaves(){
  stopWorker();
- if(period || !window.Worker)return;
+ if(!window.Worker)return;
  try {
   worker=new Worker(new URL('./wave-worker.js',import.meta.url),{type:'module'});
   worker.onmessage=({data})=>{
@@ -38,7 +38,7 @@ function prepareWaves(){
  }catch{stopWorker();}
 }
 function prefetch(n){
- if(!worker || period)return;
+ if(!worker)return;
  for(const i of buffer.keys())if(i<n)buffer.delete(i);
  nextRequest=Math.max(nextRequest,n);
  while(nextRequest<=n+5){
@@ -105,7 +105,7 @@ let depth = regionDepth, desiredDepth = regionDepth, time = 0, last = performanc
 let pointerX = 0, pointerY = 0, cameraX = 0, cameraY = 0;
 let frame = 0, gl = null, gpu = null, ready = false;
 let quality=1, slowFrames=0;
-const particles = [], bubbles = [], blades = [], fish = [];
+const particles = [], bubbles = [];
 let seed = 174;
 function random() { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; }
 const range = (a,b) => a+(b-a)*random();
@@ -172,7 +172,7 @@ function startGL(){
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,legacy?image:palette);
   if(!legacy){
    gl.uniform1i(gl.getUniformLocation(program,'lightMap'),0);
-   waves=spectrum(period);step=-1;prepareWaves();
+   waves=spectrum();step=-1;prepareWaves();
    pair=[2,3].map(unit=>{
     gl.activeTexture(gl.TEXTURE0+unit);
     const field=gl.createTexture();
@@ -222,7 +222,7 @@ function updateField(){
    const slot=(n+j)%2;
    gl.activeTexture(gl.TEXTURE2+slot);
    gl.bindTexture(gl.TEXTURE_2D,pair[slot]);
-   const pixels=(period?null:buffer.get(n+j)) || new Uint8Array(waves.field((n+j)/fps));
+   const pixels=buffer.get(n+j) || new Uint8Array(waves.field((n+j)/fps));
    fieldFrames[slot]=pixels;
    gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,waves.size,waves.size,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
    gl.generateMipmap(gl.TEXTURE_2D);
@@ -279,10 +279,8 @@ function addBubble(x,y,r,burst=false){
  bubbles.push({x,y,r,phase:range(0,6.28),v:range(.022,.058),age:0,burst});
 }
 for(let i=0;i<(legacy?36:15);i++)addBubble(range(.04,.96),range(.38,1.15),range(.0018,.0072));
-for(const center of [.025,.115,.89,.975]) for(let i=0;i<12;i++){
- blades.push({x:center+range(-.035,.035),h:range(.08,.31),w:range(.003,.011),lean:range(-.11,.11),phase:range(0,6.28),color:random(),base:range(.97,1.05)});
-}
-for(let i=0;i<19;i++)fish.push({x:range(-.12,.13),y:range(-.12,.12),s:range(.008,.018),p:range(0,6.28)});
+// Preserva a sequência original das partículas e bolhas após retirar a fauna desligada.
+seed=legacy?219821628:3266205673;
 function renderParticles(){
  for(const p of particles){
   const x=((p.x+Math.sin(time*.21+p.phase)*.025*p.z+cameraX*.018*p.z+1)%1)*width;
@@ -290,40 +288,6 @@ function renderParticles(){
   const r=Math.max(.28,p.z*1.4);
   ctx.fillStyle=depth>.62?'rgba(124,196,207,'+(.12+p.z*.27)+')':'rgba(184,230,223,'+(.045+p.z*.20)+')';
   ctx.beginPath();ctx.ellipse(x,y,r,r*.74,0,0,Math.PI*2);ctx.fill();
- }
-}
-function renderFish(){
- const track=(time*.017+.18)%1.38-.19;
- const schoolY=.40+.06*Math.sin(time*.15);
- const alpha=.21*(1-depth*.96);
- for(const f of fish){
-  const x=(track+f.x+.012*Math.sin(time*.65+f.p))*width;
-  const y=(schoolY+f.y*.45+.018*Math.sin(time*.42+f.p))*height;
-  const s=f.s*Math.min(width,height);
-  ctx.save();ctx.translate(x,y);ctx.rotate(.035*Math.sin(time*.55+f.p));
-  ctx.fillStyle='rgba(0,13,23,'+alpha+')';
-  ctx.beginPath();ctx.moveTo(s,0);ctx.bezierCurveTo(s*.42,-s*.37,-s*.52,-s*.31,-s*.76,0);
-  ctx.bezierCurveTo(-s*.46,s*.26,s*.46,s*.32,s,0);ctx.fill();
-  const tail=Math.sin(time*5.5+f.p)*s*.13;
-  ctx.beginPath();ctx.moveTo(-s*.66,0);ctx.lineTo(-s*1.25,-s*.32+tail);ctx.lineTo(-s*1.11,0);ctx.lineTo(-s*1.25,s*.32+tail);ctx.closePath();ctx.fill();ctx.restore();
- }
-}
-function renderPlants(){
- const vis=Math.pow(1-depth,1.7);
- for(const b of blades){
-  const x=b.x*width,y=b.base*height,h=b.h*height,w=b.w*Math.min(width,height);
-  const sway=(b.lean+Math.sin(time*.65+b.phase)*.034+Math.sin(time*.31+b.phase)*.022+cameraX*.008)*width;
-  const tx=x+sway,ty=y-h;
-  const g=ctx.createLinearGradient(x,y,tx,ty);
-  g.addColorStop(0,'rgba(1,12,16,'+(.89*vis)+')');
-  g.addColorStop(.6,'rgba(3,'+Math.round(31+b.color*16)+',33,'+(.88*vis)+')');
-  g.addColorStop(1,'rgba(8,'+Math.round(60+b.color*15)+',51,'+(.75*vis)+')');
-  ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(x-w*.46,y);
-  ctx.bezierCurveTo(x-w+sway*.41,y-h*.34,tx-w*1.05,ty+h*.24,tx,ty);
-  ctx.bezierCurveTo(tx+w*.64,ty+h*.35,x+w+sway*.34,y-h*.33,x+w*.46,y);
-  ctx.closePath();ctx.fill();
-  ctx.strokeStyle='rgba(47,110,95,'+(.15*vis)+')';ctx.lineWidth=.65;
-  ctx.beginPath();ctx.moveTo(x,y);ctx.bezierCurveTo(x+sway*.35,y-h*.31,tx,ty+h*.28,tx,ty);ctx.stroke();
  }
 }
 function renderBubbles(dt){

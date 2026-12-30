@@ -1,42 +1,42 @@
 import assert from 'node:assert/strict';
-import fs from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
-const root = path.resolve(import.meta.dirname, '..');
-const pub = path.join(root, 'public');
-const read = (p) => fs.readFile(path.join(pub, p));
-const pngDimensions = async (p) => {
-  const b = await read(p);
-  assert.equal(b.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', p);
-  return [b.readUInt32BE(16), b.readUInt32BE(20)];
-};
-for (const [p, size] of [
+const root = path.resolve(import.meta.dirname, '../public');
+const read = name => readFile(path.join(root, name));
+for (const [name, size] of [
   ['assets/apple-touch-icon.png', 180],
   ['assets/icon-192.png', 192],
   ['assets/icon-512.png', 512],
   ['assets/favicon-32.png', 32],
-]) assert.deepEqual(await pngDimensions(p), [size,size], p);
+]) {
+  const png = await read(name);
+  assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', name);
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [size, size], name);
+}
 
 const ico = await read('favicon.ico');
-assert.equal(ico.readUInt16LE(0),0);
-assert.equal(ico.readUInt16LE(2),1);
+assert.equal(ico.readUInt16LE(0), 0);
+assert.equal(ico.readUInt16LE(2), 1);
+const sizes = Array.from({ length: ico.readUInt16LE(4) }, (_, i) => ico[6 + i * 16]);
+for (const size of [16, 32, 48, 64]) assert.ok(sizes.includes(size), 'ICO ' + size);
 
-const manifest = JSON.parse((await read('manifest.webmanifest')).toString());
-assert.equal(manifest.short_name,'GDSantos');
-assert.equal(manifest.display,'standalone');
-assert.equal(manifest.start_url,'/pt/');
-assert.ok(manifest.icons.some(i => i.sizes === '192x192'));
-assert.ok(manifest.icons.some(i => i.sizes === '512x512'));
+const manifest = JSON.parse(await read('manifest.webmanifest'));
+assert.equal(manifest.short_name, 'GDSantos');
+assert.equal(manifest.start_url, '/pt/');
+assert.equal(manifest.display, 'standalone');
+for (const size of ['192x192', '512x512']) assert.ok(manifest.icons.some(icon => icon.sizes === size));
 
-for (const locale of ['', 'pt/', 'en/', 'es/', 'pt/projeto/', 'en/projeto/', 'es/projeto/']) {
-  const html = (await read(locale+'index.html')).toString();
-  assert.ok(html.includes('apple-mobile-web-app-title" content="GDSantos"'),locale);
-  assert.ok(html.includes('/assets/apple-touch-icon.png?v=liquio1'),locale);
-  assert.ok(html.includes('/assets/favicon-32.png?v=gds2'),locale);
-  assert.ok(html.includes('/manifest.webmanifest'),locale);
-  assert.ok(html.includes('/assets/favicon.svg?v=gds2'),locale);
-  assert.ok(html.includes('/favicon.ico?v=gds2'),locale);
+for (const locale of ['pt', 'en', 'es']) {
+  for (const page of ['index.html', 'projetos.html', 'orliqme.html', 'cuthub.html', 'dashliq.html', 'projeto/index.html']) {
+    const html = (await read(locale + '/' + page)).toString();
+    for (const asset of ['/assets/apple-touch-icon.png', '/assets/favicon-32.png', '/assets/favicon.svg', '/favicon.ico', '/manifest.webmanifest']) {
+      assert.ok(html.includes('href="' + asset), locale + '/' + page + ': ' + asset);
+    }
+  }
 }
-const faviconSvg = (await read('assets/favicon.svg')).toString();
-assert.ok(faviconSvg.includes('font-family="Georgia,serif"') && faviconSvg.includes('fill="#e63950">G</text>'),'Browser favicon must be original crimson G');
-console.log('Original G browser favicon, Liquio iOS/Android icons, manifest and seven pages OK.');
+
+const svg = (await read('assets/favicon.svg')).toString();
+assert.match(svg, /<path\b[^>]*fill="#e63950"/);
+assert.doesNotMatch(svg, /<(?:rect|image|text)\b|background\s*:/i);
+console.log('Órbita transparente, quatro tamanhos ICO e ícones PWA: 18 páginas OK.');

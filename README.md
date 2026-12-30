@@ -38,4 +38,4 @@ A página histórica do ScoutLIQ continua acessível pelo endereço original. Os
 
 ## Publicação
 
-O deploy ocorre manualmente no Railway por Dockerfile. A aplicação não exige banco, credenciais ou serviços privados. As demonstrações são carregadas do mesmo domínio e não permitem enquadramento por terceiros. Os arquivos históricos de DOCX e os scripts anteriores de geração de currículo não representam os PDFs revisados desta versão.
+O deploy ocorre manualmente no Railway por Dockerfile. A aplicação não exige banco, credenciais ou serviços privados. As demonstrações são carregadas do mesmo domínio e não permitem enquadramento por terceiros. Os DOCX, os scripts de geração de currículo e a animação Liquio da página anterior foram arquivados no histórico do Git (commit `a83880f`). Os ícones móveis Liquio continuam ativos; os favicons usam a Órbita transparente. O comando `npm test` verifica também os ícones e todos os quadros do fallback de água.

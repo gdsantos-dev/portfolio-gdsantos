@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { readFile, readdir } from 'node:fs/promises';
+import { readdir } from 'node:fs/promises';
 import { once } from 'node:events';
 const port=3197;
 const origin='http://127.0.0.1:'+port;
@@ -12,6 +12,9 @@ try{
  await Promise.race([once(server.stdout,'data'),once(server,'exit').then(()=>{throw Error('server exited')})]);
  const health=await get('/health');check(health.ok,'health');
  const root=await get('/',{redirect:'manual'});check(root.status===302&&root.headers.get('location')==='/pt/','root');
+ const frames=(await readdir('public/submerso/frames')).filter(name=>/^water-\d{2,3}\.webp$/.test(name));
+ check(frames.length===144,'all fallback animation frames');
+ for(let i=0;i<144;i++)check(frames.includes('water-'+String(i).padStart(2,'0')+'.webp'),'fallback frame '+i);
  const routes=['','projetos.html','orliqme.html','cuthub.html','dashliq.html'];
  const labels={pt:'Sobre mim',en:'About me',es:'Sobre mí'};
  for(const lang of ['pt','en','es']){
@@ -31,9 +34,11 @@ try{
   }
   const oldDash=await get('/'+lang+'/projeto/?id=dashliq',{redirect:'manual'});check(oldDash.status===302&&oldDash.headers.get('location')==='/'+lang+'/dashliq.html','old Dash');
   const scout=await get('/'+lang+'/projeto/?id=scoutliq');check(scout.ok&&(await scout.text()).includes('<title>ScoutLIQ | Guilherme Santos</title>'),'legacy Scout');
-  for(const asset of ['water.frag','wave-worker.js','spectrum.js','marine-snow-atlas.png','irradiance.png','frames/water-00.webp','fonts/carta-nautica-completa.woff','wreck/scene.js','wreck/bottom-landscape.webp']){
+  const shortLocale=await get('/'+lang,{redirect:'manual'});check(shortLocale.status===308&&shortLocale.headers.get('location')==='/'+lang+'/','locale redirect');
+  for(const asset of ['ocean.js','content.js','content-refraction.js','cursor-wake.js','live-preview.js','bubbles.js','marine.js','marine-snow.js','pulso-abissal.js','spectral-optics.js','seabed.js','water.webp','open-water.webp','water.frag','wave-worker.js','spectrum.js','marine-snow-atlas.png','irradiance.png','frames/water-00.webp','fonts/carta-nautica-completa.woff','wreck/scene.js','wreck/bottom-landscape.webp']){
    const res=await get('/'+lang+'/'+asset,{method:'HEAD'});check(res.ok,asset);
   }
+  for(const frame of frames){const res=await get('/'+lang+'/frames/'+frame,{method:'HEAD'});check(res.ok,lang+' '+frame);}
   for(const demo of ['orliq-live','dashliq-live']){
    const res=await get('/'+lang+'/projects/'+demo+'/index.html');
    check(res.ok&&res.headers.get('x-frame-options')==='SAMEORIGIN'&&res.headers.get('content-security-policy').includes("frame-ancestors 'self'"),demo+' same-origin only');
@@ -46,6 +51,7 @@ try{
   const pdf=await get('/data/curriculos/guilherme-dos-santos-curriculo-'+lang+'.pdf');check(pdf.ok&&pdf.headers.get('content-type')==='application/pdf','pdf '+lang);
  }
  const namedPdf=await get('/data/curriculos/Guilherme%20Dos%20Santos%20curriculo.pdf');check(namedPdf.ok,'named PDF');
+ for(const asset of ['/main.js','/project-case.js','/project-case.css','/style.css','/data/projects.json'])check((await get(asset,{method:'HEAD'})).ok,'legacy '+asset);
  const homepage=await get('/pt/');check(homepage.headers.get('x-frame-options')==='DENY','home framing denied');
  const missing=await get('/pt/nonexistent.txt');check(missing.status===404,'404');
  const dotfile=await get('/.env');check(dotfile.status===400,'dotfile denied');
