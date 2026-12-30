@@ -56,7 +56,7 @@ try{
    check(res.ok&&res.headers.get('x-frame-options')==='SAMEORIGIN'&&res.headers.get('content-security-policy').includes("frame-ancestors 'self'"),demo+' same-origin only');
    const html=await res.text();
    const paths=[...html.matchAll(/(?:href|src)="([^"]+)"/g)].map(m=>m[1]).filter(s=>s&&!s.startsWith('#')&&!/^(https?:|mailto:|tel:)/.test(s));
-   for(const href of new Set(paths)){const res=await get('/'+lang+'/projects/'+demo+'/'+href,{method:'HEAD'});check(res.ok,demo+' '+href);}
+   for(const href of new Set(paths)){const res=await fetch(new URL(href,origin+'/'+lang+'/projects/'+demo+'/index.html'),{method:'HEAD'});check(res.ok,demo+' '+href);}
   }
  }
  for(const lang of ['pt','en','es']){

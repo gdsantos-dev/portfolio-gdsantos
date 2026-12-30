@@ -1,6 +1,6 @@
 # Ícones do portfólio
 
-O favicon de navegador usa a marca Órbita em rubi, com fundo transparente. Os ícones de instalação no iOS/Android preservam a identidade Liquio. A fonte compacta móvel permanece em `public/assets/liquio/icon-source.png`.
+A marca Órbita em rubi, com fundo transparente, é a fonte única de todos os favicons e ícones de instalação no iOS/Android. A imagem histórica do Liquio não é usada pelos ícones atuais.
 
 - SVG: `public/assets/favicon.svg`
 - PNG: 32 × 32
