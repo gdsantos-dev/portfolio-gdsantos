@@ -20,6 +20,7 @@ try{
    const response=await get(path);check(response.ok,path);
    const html=await response.text();check(html.includes('rel="canonical"')&&html.includes('hreflang="en-US"'),path+' SEO');
    check(html.includes('id="ocean"')&&html.includes('content.css'),path+' ocean');
+   check(!html.includes('id="hud"')&&!html.includes('id="pause"'),path+' no test HUD');
    if(!route)check(html.includes(labels[lang])&&html.includes('id="contato"')&&html.includes('locale-links'),path+' localized home');
    if(route==='projetos.html')check(['ORLIQ.me','CutHub','DashLIQ'].every(x=>html.includes(x)),path+' three projects');
    const links=[...html.matchAll(/(?:href|src|data-src|srcset)="([^"]+)"/g)].map(m=>m[1]).filter(s=>s&&!s.startsWith('#')&&!s.startsWith('?')&&!/^(https?:|mailto:|tel:)/.test(s));

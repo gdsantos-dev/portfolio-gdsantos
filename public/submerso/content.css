@@ -69,13 +69,8 @@ html{scroll-behavior:smooth;scrollbar-width:none}html::-webkit-scrollbar{display
 .shot-viewer .shot-stage{overflow:auto;max-height:calc(100dvh - 5rem);overscroll-behavior:contain}
 .shot-viewer img{display:block;width:100%;height:auto;max-height:calc(100dvh - 5rem);object-fit:contain}
 .shot-viewer.is-zoomed img{width:max(150%,1100px);max-width:none;max-height:none;object-fit:initial}
-header{position:fixed;inset:0 0 auto;z-index:3;display:flex;justify-content:space-between;padding:max(1rem,env(safe-area-inset-top)) 1.25rem;pointer-events:none;font-size:.76rem;color:#e0bec3}
-#depth{font-variant-numeric:tabular-nums}#motor{display:none}
-footer:not(.site-footer){position:fixed;left:1.2rem;right:1.2rem;bottom:max(1rem,env(safe-area-inset-bottom));z-index:3;display:flex;justify-content:space-between;pointer-events:none}
 button{pointer-events:auto;border:0;background:none;color:#e1c5c5;cursor:pointer;font:inherit;font-size:.78rem;text-shadow:0 1px 10px #13050c;min-height:44px;padding:.45rem}
 button[aria-pressed=true]{color:#fff}
-#hud{position:fixed;z-index:4;bottom:max(1rem,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);font-size:.75rem}
-body.hud-hidden header,body.hud-hidden footer:not(.site-footer){visibility:hidden}body.hud-hidden #hud{opacity:.62}
 @media(max-width:780px){
 :root{--edge:clamp(1.2rem,5.7vw,2rem)}
 .identity{padding-block:clamp(3.5rem,16svh,7rem) 2rem}
@@ -112,9 +107,6 @@ body.hud-hidden header,body.hud-hidden footer:not(.site-footer){visibility:hidde
 .contact .frame{display:block}
 .contact h2{font-size:1.24rem}
 .contact nav{gap:1.5rem;margin-top:.35rem}
-header{padding-inline:1.1rem}footer:not(.site-footer){left:.6rem;right:.6rem}footer button{font-size:.7rem}
-body.hud-hidden #hud{left:auto;right:env(safe-area-inset-right);bottom:env(safe-area-inset-bottom);transform:none;opacity:.70;font-size:0;width:44px}
-body.hud-hidden #hud::after{content:"HUD";font-size:.65rem}
 .frame{transform:none;opacity:1;transition:none}
 .shot-viewer{padding:.55rem}.shot-viewer img{max-height:calc(100dvh - 4rem)}
 }

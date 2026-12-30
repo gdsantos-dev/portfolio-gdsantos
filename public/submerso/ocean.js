@@ -5,11 +5,9 @@ import {spectralRay} from './spectral-optics.js';
 import {drawMarineSnow} from './marine-snow.js';
 import {drawAbyssalPulse} from './pulso-abissal.js';
 import {createWake} from './cursor-wake.js';
-import {createContentRefraction} from './content-refraction.js?v=64';
+import {createContentRefraction} from './content-refraction.js?v=72';
 import {createSeabedLayer} from './seabed.js';
 const $ = id => document.getElementById(id);
-const locale=document.documentElement.lang.slice(0,2);
-const ui=({en:{resume:'Resume movement',pause:'Pause movement',show:'Show HUD',hide:'Hide HUD',ruby:'Back to ruby'},es:{resume:'Reanudar movimiento',pause:'Pausar movimiento',show:'Mostrar HUD',hide:'Ocultar HUD',ruby:'Volver al rubí'}})[locale]||{resume:'Retomar movimento',pause:'Pausar movimento',show:'Mostrar HUD',hide:'Ocultar HUD',ruby:'Voltar ao rubi'};
 const ocean = $('ocean'), fallback = $('fallback'), life = $('life');
 const ctx = life.getContext('2d'), cpu = fallback.getContext('2d',{willReadFrequently:new URLSearchParams(location.search).get('rastro')!=='0'});
 const mode=new URLSearchParams(location.search).get('motor');
@@ -51,7 +49,6 @@ function prefetch(n){
 
 let lightReady=false, lightStart=0, held;
 if(legacy){
- $('motor').href=location.pathname;$('motor').textContent=ui.ruby;
  document.querySelector('.water').style.backgroundImage='url(water.webp)';
 }
 // Janela de quadros vizinhos para não manter o filme inteiro decodificado.
@@ -195,11 +192,11 @@ function startGL(){
    gl.uniform1i(gl.getUniformLocation(program,'wakeField'),4);
   }
   gpu=Object.fromEntries(['size','par','t','d','blend','currentField','nextField','rayTransmission','wakeGain'].map(n=>[n,gl.getUniformLocation(program,n)]));
-  ocean.hidden=false;fallback.hidden=true;$('engine').textContent=legacy?'V1 · GPU':'Rubi · GPU';
+  ocean.hidden=false;fallback.hidden=true;document.documentElement.dataset.oceanEngine=legacy?'legacy-gpu':'ruby-gpu';
   return true;
  } catch(err){ console.warn('Renderização Canvas 2D:',err.message);gpu=null;return false; }
 }
-function useFallback(){ stopWorker();gpu=null;ocean.hidden=true;fallback.hidden=false;$('engine').textContent=legacy?'V1 · leve':'Rubi · leve';lightReady=false;lightStart=time;held=null; }
+function useFallback(){ stopWorker();gpu=null;ocean.hidden=true;fallback.hidden=false;document.documentElement.dataset.oceanEngine=legacy?'legacy-light':'ruby-light';lightReady=false;lightStart=time;held=null; }
 ocean.addEventListener('webglcontextlost',e=>{e.preventDefault();useFallback();draw();});
 ocean.addEventListener('webglcontextrestored',()=>{if(ready&&!startGL())useFallback();resize();draw();});
 function resize(){
@@ -399,7 +396,6 @@ function draw(dt=0){
  ctx.clearRect(0,0,width,height);
  if(legacy){renderParticles();renderBubbles(dt);}
  else {ctx.save();ctx.globalAlpha=depth>0?1:exposureAt(time);const view=viewState();drawPlankton(dt);drawMarineSnow(ctx,view,dt);drawAbyssalPulse(ctx,view,dt);drawWorldBubbles(dt);ctx.restore();}
- $('depth').textContent=Math.round(5+depth*195)+' m';
 }
 function tick(now){
  const elapsed=Math.max(0,(now-last)/1000),dt=Math.min(.08,elapsed);last=now;
@@ -411,17 +407,7 @@ function tick(now){
  else if(Math.abs(depth-desiredDepth)>.001){depth=desiredDepth;draw();}
  frame=requestAnimationFrame(tick);
 }
-function syncPause(value){
- paused=value;$('pause').textContent=paused?ui.resume:ui.pause;$('pause').setAttribute('aria-pressed',String(paused));
-}
-$('pause').addEventListener('click',()=>syncPause(!paused));
-$('hud').addEventListener('click',()=>{
- const hidden=document.body.classList.toggle('hud-hidden');
- $('hud').setAttribute('aria-pressed',String(hidden));
- $('hud').textContent=hidden?ui.show:ui.hide;
-});
-$('surface').addEventListener('click',()=>scrollTo({top:0,behavior:paused?'instant':'smooth'}));
-reduced.addEventListener('change',e=>syncPause(e.matches));
+reduced.addEventListener('change',e=>{paused=e.matches});
 addEventListener('scroll',()=>{desiredDepth=readDepth();},{passive:true});
 addEventListener('resize',resize,{passive:true});
 addEventListener('pointermove',e=>{pointerX=e.clientX/width-.5;pointerY=e.clientY/height-.5;if(experiment&&wake&&!paused&&e.pointerType==='mouse')wake.move(e.clientX/width,e.clientY/height,e.timeStamp);},{passive:true});
@@ -458,4 +444,4 @@ async function init(){
  resize();last=performance.now();
 }
 init();
-syncPause(paused);resize();frame=requestAnimationFrame(tick);
+resize();frame=requestAnimationFrame(tick);

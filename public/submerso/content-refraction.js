@@ -90,7 +90,7 @@ export function createContentRefraction(){
   buffer.data.set(wake.tex);context.putImageData(buffer,0,0);
   const url=map.toDataURL('image/png');
   drawLettering(wake,width,height,amp,{left,right,top,bottom});
-  const nodes=document.querySelectorAll('#life,#wreck,#wreck-poster,header,footer:not(.site-footer),.site-footer a,#hud,main h1:not(.veludo-title),main h2,main h3,main p,main dt,main dd,main figcaption,main small:not(figcaption small),main .tile-copy>span,main .case-head>span,main nav a,main .resume-link,main .depth-copy .gate-link,main .next-exhibit,main .project-end a,main .live-preview,main img:not(.veludo-title img,.live-preview img),dialog[open] img,dialog[open] button');
+  const nodes=document.querySelectorAll('#life,#wreck,#wreck-poster,.site-footer a,main h1:not(.veludo-title),main h2,main h3,main p,main dt,main dd,main figcaption,main small:not(figcaption small),main .tile-copy>span,main .case-head>span,main nav a,main .resume-link,main .depth-copy .gate-link,main .next-exhibit,main .project-end a,main .live-preview,main img:not(.veludo-title img,.live-preview img),dialog[open] img,dialog[open] button');
   const seen=new Set();
   for(const node of nodes){
    const rect=node.getBoundingClientRect(),overlap=rect.left<right&&rect.right>left&&rect.top<bottom&&rect.bottom>top;
