@@ -23,7 +23,7 @@ for (const preview of document.querySelectorAll('.live-preview')) {
     if (!entry.isIntersecting) return;
     frame.src = frame.dataset.src;
     preload.disconnect();
-  }, {rootMargin:Math.ceil(innerHeight*1.5)+'px 0px'});
+  }, {rootMargin:Math.ceil(innerHeight*(innerWidth>=700&&preview.closest('.works-intro') ? .75 : 1.5))+'px 0px'});
   preload.observe(preview);
   addEventListener('scroll', sync, {passive:true});
   addEventListener('resize', sync, {passive:true});

@@ -178,7 +178,7 @@ function remoteFailed(state){
  if(!startGL())useFallback();resize();draw();
 }
 async function startRemote(){
- if(legacy||forceLight||new URLSearchParams(location.search).get('thread')==='main'||innerWidth>=700||!window.Worker||!ocean.transferControlToOffscreen||!window.createImageBitmap)return false;
+ if(legacy||forceLight||new URLSearchParams(location.search).get('thread')==='main'||!window.Worker||!ocean.transferControlToOffscreen||!window.createImageBitmap)return false;
  let state,transferred=false;
  try{
   const bitmap=await createImageBitmap(palette);
