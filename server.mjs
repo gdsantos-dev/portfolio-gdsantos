@@ -23,6 +23,7 @@ const mime = {
   '.txt': 'text/plain; charset=utf-8',
   '.xml': 'application/xml; charset=utf-8',
   '.frag': 'text/plain; charset=utf-8',
+  '.bin': 'application/octet-stream',
   '.woff': 'font/woff',
   '.woff2': 'font/woff2',
   '.ttf': 'font/ttf',
@@ -81,7 +82,7 @@ http.createServer(async (req, res) => {
   }
 
   const localizedAsset = /^\/(pt|en|es)\/(.+)$/.exec(pathname);
-  const submersoAsset = localizedAsset && /^(?:fonts|projects|lettering|frames|wreck|creatures)\/|^[a-z0-9-]+\.(?:css|js|webp|png|frag)$/.test(localizedAsset[2]);
+  const submersoAsset = localizedAsset && /^(?:fonts|projects|lettering|frames|wreck|bottom|creatures)\/|^[a-z0-9-]+\.(?:css|js|webp|png|frag)$/.test(localizedAsset[2]);
   let file = submersoAsset
     ? path.resolve(root, 'submerso', localizedAsset[2])
     : path.resolve(root, '.' + pathname);

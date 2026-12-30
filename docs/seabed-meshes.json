@@ -1,0 +1,68 @@
+[
+  {
+    "id": 0,
+    "center": [
+      1.62,
+      -11.6
+    ],
+    "radius": 2.45,
+    "vertices": 16529,
+    "faces": 32149,
+    "core": 10673
+  },
+  {
+    "id": 1,
+    "center": [
+      -0.16,
+      0.26
+    ],
+    "radius": 2.28,
+    "vertices": 21721,
+    "faces": 41182,
+    "core": 13121
+  },
+  {
+    "id": 2,
+    "center": [
+      -2.5,
+      0.65
+    ],
+    "radius": 1.57,
+    "vertices": 9296,
+    "faces": 17575,
+    "core": 5610
+  },
+  {
+    "id": 3,
+    "center": [
+      2.95,
+      -1.55
+    ],
+    "radius": 1.85,
+    "vertices": 14469,
+    "faces": 27761,
+    "core": 8788
+  },
+  {
+    "id": 4,
+    "center": [
+      1.32,
+      -6.11
+    ],
+    "radius": 1.35,
+    "vertices": 8156,
+    "faces": 15624,
+    "core": 4932
+  },
+  {
+    "id": 5,
+    "center": [
+      -0.2,
+      4.6
+    ],
+    "radius": 1.61,
+    "vertices": 11260,
+    "faces": 21003,
+    "core": 6788
+  }
+]

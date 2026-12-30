@@ -26,8 +26,8 @@ export function createSeabedLayer(){
   pending=true;
   const start=()=>{
    const lite=innerWidth<700;
-   return Promise.all([import('./wreck/scene.js?v=78'),prepareAssets(lite)]).then(([{createSeabed},prepared])=>{
-    engine=createSeabed(canvas,lite,prepared);
+   return Promise.all([import('./wreck/scene.js?v=80'),prepareAssets(lite)]).then(async ([{createSeabed},prepared])=>{
+    engine=await createSeabed(canvas,lite,prepared,view.width/view.height);
     canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();engine?.dispose();engine=null;fallback()},{once:true});
     if(view?.fields){engine.render({...view,approach:1});warmed=true;}
    }).catch(fallback);
