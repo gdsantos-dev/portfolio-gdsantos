@@ -6,7 +6,7 @@ import {drawMarineSnow} from './marine-snow.js';
 import {drawAbyssalPulse} from './pulso-abissal.js';
 import {createWake} from './cursor-wake.js';
 import {createContentRefraction} from './content-refraction.js?v=72';
-import {createSeabedLayer} from './seabed.js';
+import {createSeabedLayer} from './seabed.js?v=74';
 const $ = id => document.getElementById(id);
 const ocean = $('ocean'), fallback = $('fallback'), life = $('life');
 const ctx = life.getContext('2d'), cpu = fallback.getContext('2d',{willReadFrequently:new URLSearchParams(location.search).get('rastro')!=='0'});

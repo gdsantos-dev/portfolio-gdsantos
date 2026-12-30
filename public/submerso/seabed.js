@@ -8,7 +8,7 @@ export function createSeabedLayer(){
  function fallback(){failed=true;useGPU=false;canvas.hidden=true;poster.hidden=false}
  function begin(){
   pending=true;
-  const start=()=>import('./wreck/scene.js').then(({createSeabed})=>{
+  const start=()=>import('./wreck/scene.js?v=74').then(({createSeabed})=>{
    engine=createSeabed(canvas,innerWidth<700);
    canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();engine?.dispose();engine=null;fallback()},{once:true});
    if(view?.fields){engine.render({...view,approach:1});warmed=true;}
