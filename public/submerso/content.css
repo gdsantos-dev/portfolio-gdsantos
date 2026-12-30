@@ -1,13 +1,14 @@
-@font-face{font-family:CartaNautica;src:url(fonts/carta-nautica-completa.woff) format("woff");font-weight:400;font-display:swap}
-@font-face{font-family:Bodoni;src:url(fonts/bodoni-display.ttf) format("truetype");font-weight:700;font-display:swap}
-@font-face{font-family:Space;src:url(fonts/technical.ttf);font-display:swap}
+@font-face{font-family:CartaNautica;src:url(fonts/carta-nautica-completa.woff2?v=78267b2a99f9) format("woff2"),url(fonts/carta-nautica-completa.woff) format("woff");font-weight:400;font-display:swap}
+@font-face{font-family:Bodoni;src:url(fonts/bodoni-display.woff2?v=b908d59ad7ea) format("woff2"),url(fonts/bodoni-display.ttf) format("truetype");font-weight:700;font-display:swap}
+@font-face{font-family:Space;src:url(fonts/technical.woff2?v=464163d65476) format("woff2"),url(fonts/technical.ttf) format("truetype");font-display:swap}
 :root{color-scheme:dark;--ink:#f2eae5;--muted:#d4b5b9;--ruby:#e5a3ad;--edge:clamp(1.45rem,7vw,8rem);background:#21050f;color:var(--ink);font-family:Space,system-ui,sans-serif}
 ::selection{background:#a71437;color:#fff4ef}
 :is(h1,h2,h3,button,.identity-caption,.resume-link,.gate-link,.back-nav a,.project-end a,.personal-links a,.work-preview figcaption a){-webkit-user-select:none;user-select:none}
 .veludo-title img{-webkit-user-drag:none}
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;overscroll-behavior-y:none}body{background:#21050f}
-canvas,.water{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}.water{background:#21050f url(open-water.webp) center/cover no-repeat}
+canvas,.water{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}.water{background:#21050f url(open-water.webp?v=1fbfc81efa8f) center/cover no-repeat}
 .water,#ocean,#fallback,#life{filter:brightness(.86)}canvas{display:block}canvas[hidden]{display:none}
+.refraction-defs{position:fixed;inset:0;pointer-events:none}
 main{position:relative;z-index:1;overflow:hidden}section{position:relative;padding-inline:var(--edge);max-width:1680px;margin:auto}
 .frame{transform:translateY(var(--drift,0px));opacity:var(--opacity,1);transition:transform .18s linear,opacity .18s linear}
 h1,h2,h3,p,figure{margin:0}a{color:inherit;text-decoration:none}a:focus-visible,button:focus-visible{outline:1px solid var(--ruby);outline-offset:5px}

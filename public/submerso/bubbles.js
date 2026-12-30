@@ -82,7 +82,7 @@ function shade(b,k,view){
 export function drawLenses(ctx,visible,view,reference){
  if(!visible.length||view.depth>.85)return;
  if(!light){
-   const env=plate.getContext('2d');
+   const env=plate.getContext('2d',{willReadFrequently:true});
    env.drawImage(reference,0,0,w,h);
    light=env.getImageData(0,0,w,h).data;
  }

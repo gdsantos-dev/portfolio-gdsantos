@@ -2,7 +2,7 @@ import {project,cameraDepth} from './marine.js';
 
 // Atlas e sedimentação adaptados do estudo Neve Marinha do ORLIQ Tech Lab.
 const atlas=new Image();
-atlas.src='marine-snow-atlas.png';
+
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 const smooth=(a,b,x)=>{const v=clamp((x-a)/(b-a));return v*v*(3-2*v)};
 let seed=7;
@@ -34,8 +34,9 @@ function create(cam){
  return {fam,d,z,x:range(-xLimit,xLimit),y:-cam+range(-yLimit,yLimit),w:terminalVelocity(d,drho,shape),
    tile:fam*4+(rnd()*4|0),ang:range(0,TAU),spin:range(-.09,.09),phase:range(0,TAU),shade:range(.72,1.1)};
 }
-export function drawMarineSnow(ctx,view,dt){
+export function drawMarineSnow(ctx,view,dt,onReady){
  const {width,height,depth,time}=view;
+ if(depth>.005&&!atlas.src){atlas.onload=onReady;atlas.src='marine-snow-atlas.webp?v=ca2e858d47d9';}
  if(depth<=.065||!atlas.complete||!atlas.naturalWidth)return;
  // O mergulho muda apenas a visibilidade: o campo de partículas tem sua
  // própria referência, para que nenhuma delas seja arrastada pelo scroll.

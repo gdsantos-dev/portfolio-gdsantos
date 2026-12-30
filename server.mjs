@@ -1,6 +1,7 @@
 import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { projectCaseSEO } from './scripts/project-seo.mjs';
 
@@ -107,9 +108,13 @@ http.createServer(async (req, res) => {
     const isData = pathname.startsWith('/data/');
     const isHtml = path.extname(file) === '.html';
     const isCode = ['.css', '.js'].includes(path.extname(file).toLowerCase());
+    const version = requestUrl.searchParams.get('v');
+    // Cache longo apenas quando a URL identifica o conteúdo exato.
+    const immutable = !isData && !isHtml && type !== 'application/pdf' && /^[a-f0-9]{12}$/.test(version || '')
+      && createHash('sha256').update(bytes).digest('hex').startsWith(version);
     res.writeHead(200, {
       'Content-Type': type,
-      'Cache-Control': type === 'application/pdf' ? 'no-store' : (isData || isHtml || isCode) ? 'no-cache' : 'public, max-age=3600',
+      'Cache-Control': type === 'application/pdf' ? 'no-store' : immutable ? 'public, max-age=31536000, immutable' : (isData || isHtml || isCode) ? 'no-cache' : 'public, max-age=3600',
     });
     return res.end(req.method === 'HEAD' ? undefined : bytes);
   } catch {

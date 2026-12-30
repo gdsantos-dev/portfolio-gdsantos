@@ -1,24 +1,27 @@
-import {rise,drawLenses} from './bubbles.js';
+import {createWaterRenderer} from './water-renderer.js?v=76';
+import {rise,drawLenses} from './bubbles.js?v=75';
 import {spectrum} from './spectrum.js';
 import {project,cameraDepth} from './marine.js';
 import {spectralRay} from './spectral-optics.js';
-import {drawMarineSnow} from './marine-snow.js';
+import {drawMarineSnow} from './marine-snow.js?v=75';
 import {drawAbyssalPulse} from './pulso-abissal.js';
 import {createWake} from './cursor-wake.js';
-import {createContentRefraction} from './content-refraction.js?v=72';
+import {createContentRefraction} from './content-refraction.js?v=76';
 import {createSeabedLayer} from './seabed.js?v=74';
 const $ = id => document.getElementById(id);
-const ocean = $('ocean'), fallback = $('fallback'), life = $('life');
+let ocean=$('ocean');
+const fallback=$('fallback'),life=$('life');
 const ctx = life.getContext('2d'), cpu = fallback.getContext('2d',{willReadFrequently:new URLSearchParams(location.search).get('rastro')!=='0'});
 const mode=new URLSearchParams(location.search).get('motor');
 const legacy=mode==='v1', forceLight=mode==='leve';
 const experiment=!legacy&&new URLSearchParams(location.search).get('rastro')!=='0';
-let wake,wakeTexture,wakeActive=false;
+let wake,wakeActive=false;
 const refractContent=experiment?createContentRefraction():null;
 const drawSeabed=legacy?()=>{}:createSeabedLayer();
 const fieldFrames=[null,null];
 const image=new Image(), surfaceImage=new Image(), palette=new Image();
-let shaderSource, waves, pair, step=-1;
+let shaderSource,waves,step=-1;
+let remote=null,pixelWidth=1,pixelHeight=1;
 const fps=20;
 let worker, nextRequest=0;
 const buffer=new Map();
@@ -103,14 +106,13 @@ const regionDepth=Math.max(0,Math.min(.98,Number(document.body.dataset.oceanDept
 const regionEnd=Math.max(regionDepth,Math.min(1,Number(document.body.dataset.oceanEnd)||regionDepth+.25));
 let depth = regionDepth, desiredDepth = regionDepth, time = 0, last = performance.now();
 let pointerX = 0, pointerY = 0, cameraX = 0, cameraY = 0;
-let frame = 0, gl = null, gpu = null, ready = false;
+let frame = 0, gpu = null, ready = false;
 let quality=1, slowFrames=0;
 const particles = [], bubbles = [];
 let seed = 174;
 function random() { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; }
 const range = (a,b) => a+(b-a)*random();
 const clamp = (v,a=0,b=1) => Math.max(a,Math.min(b,v));
-const vertex = 'attribute vec2 a; varying vec2 uv; void main(){ uv=a*.5+.5; gl_Position=vec4(a,0.,1.); }';
 const legacyFragment = `
 precision mediump float;
 varying vec2 uv;
@@ -147,70 +149,76 @@ void main(){
  water*=1.-.24*pow(length((p-.5)*vec2(1.,.72)),1.5);
  gl_FragColor=vec4(max(water,0.),1.);
 }`;
-function shader(type,source) {
- const sh=gl.createShader(type); gl.shaderSource(sh,source); gl.compileShader(sh);
- if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh)); return sh;
-}
 function startGL(){
  try {
-  gl=ocean.getContext('webgl',{alpha:false,antialias:false,powerPreference:'low-power'});
-  if(!gl) return false;
-  const program=gl.createProgram(), vs=shader(gl.VERTEX_SHADER,vertex), fs=shader(gl.FRAGMENT_SHADER,legacy?legacyFragment:shaderSource);
-  gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);
-  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));
-  gl.deleteShader(vs);gl.deleteShader(fs);gl.useProgram(program);
-  const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
-  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
-  const loc=gl.getAttribLocation(program,'a');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
-  {
-  gl.activeTexture(gl.TEXTURE0);
-  gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,legacy?image:palette);
-  if(!legacy){
-   gl.uniform1i(gl.getUniformLocation(program,'lightMap'),0);
-   waves=spectrum();step=-1;prepareWaves();
-   pair=[2,3].map(unit=>{
-    gl.activeTexture(gl.TEXTURE0+unit);
-    const field=gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D,field);
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
-    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,waves.size,waves.size,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
-    return field;
-   });
-   gl.activeTexture(gl.TEXTURE0);
-  }
-  }
-  if(experiment){
-   gl.activeTexture(gl.TEXTURE4);wakeTexture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,wakeTexture);
-   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
-   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([128,128,128,255]));
-   gl.uniform1i(gl.getUniformLocation(program,'wakeField'),4);
-  }
-  gpu=Object.fromEntries(['size','par','t','d','blend','currentField','nextField','rayTransmission','wakeGain'].map(n=>[n,gl.getUniformLocation(program,n)]));
+  waves=legacy?null:spectrum();step=-1;
+  gpu=createWaterRenderer(ocean,legacy?legacyFragment:shaderSource,legacy?image:palette,waves?.size||0,experiment);
+  if(waves)prepareWaves();
   ocean.hidden=false;fallback.hidden=true;document.documentElement.dataset.oceanEngine=legacy?'legacy-gpu':'ruby-gpu';
+  document.documentElement.dataset.waterThread='main';
   return true;
- } catch(err){ console.warn('Renderização Canvas 2D:',err.message);gpu=null;return false; }
+ }catch(err){console.warn('Renderização Canvas 2D:',err.message);gpu=null;return false}
 }
-function useFallback(){ stopWorker();gpu=null;ocean.hidden=true;fallback.hidden=false;document.documentElement.dataset.oceanEngine=legacy?'legacy-light':'ruby-light';lightReady=false;lightStart=time;held=null; }
-ocean.addEventListener('webglcontextlost',e=>{e.preventDefault();useFallback();draw();});
-ocean.addEventListener('webglcontextrestored',()=>{if(ready&&!startGL())useFallback();resize();draw();});
+function useFallback(){
+ stopWorker();gpu=null;ocean.hidden=true;fallback.hidden=false;
+ document.documentElement.dataset.oceanEngine=legacy?'legacy-light':'ruby-light';
+ document.documentElement.dataset.waterThread='fallback';lightReady=false;lightStart=time;held=null;
+}
+function bindContext(){
+ ocean.addEventListener('webglcontextlost',e=>{e.preventDefault();useFallback();draw()});
+ ocean.addEventListener('webglcontextrestored',()=>{if(ready&&!startGL())useFallback();resize();draw()});
+}
+bindContext();
+function replaceOcean(){
+ const copy=ocean.cloneNode(false);ocean.replaceWith(copy);ocean=copy;bindContext();
+}
+function remoteFailed(state){
+ if(remote!==state)return;
+ clearTimeout(state.timeout);state.worker.terminate();remote=null;replaceOcean();
+ if(!startGL())useFallback();resize();draw();
+}
+async function startRemote(){
+ if(legacy||forceLight||new URLSearchParams(location.search).get('thread')==='main'||innerWidth>=700||!window.Worker||!ocean.transferControlToOffscreen||!window.createImageBitmap)return false;
+ let state,transferred=false;
+ try{
+  const bitmap=await createImageBitmap(palette);
+  const w=new Worker(new URL('./surface-worker.js?v=76',import.meta.url),{type:'module'});
+  state={worker:w,busy:true,fields:null,blend:0,last:0,timeout:null};
+  const canvas=ocean.transferControlToOffscreen();transferred=true;remote=state;ocean.hidden=true;
+  fallback.hidden=true;
+  w.onerror=()=>remoteFailed(state);
+  w.onmessage=({data})=>{
+   if(remote!==state)return;
+   clearTimeout(state.timeout);
+   if(data.type==='failed'){remoteFailed(state);return}
+   if(data.type==='ready'){state.busy=false;draw();return}
+   if(data.type!=='rendered')return;
+   state.busy=false;if(data.fields)state.fields=data.fields;
+   state.blend=data.blend;
+   slowFrames=performance.now()-state.last>40?slowFrames+1:Math.max(0,slowFrames-2);
+   ocean.hidden=false;
+   document.documentElement.dataset.oceanEngine='ruby-gpu';
+   document.documentElement.dataset.waterThread='worker';
+  };
+  state.timeout=setTimeout(()=>remoteFailed(state),5000);
+  w.postMessage({type:'init',canvas,palette:bitmap,shader:shaderSource,wake:experiment},[canvas,bitmap]);
+  return true;
+ }catch{
+  state?.worker.terminate();remote=null;if(transferred)replaceOcean();return false;
+ }
+}
 function resize(){
  width=innerWidth;height=innerHeight;
+ if(!ready)return;
  if(experiment){wake=createWake(width,height);wakeActive=false;}
  ratio=Math.min(devicePixelRatio||1,1.6,Math.sqrt(1800000/(width*height)));
  ratio=Math.max(.7,ratio);
  for(const c of [fallback,life]) {c.width=Math.round(width*ratio);c.height=Math.round(height*ratio);}
  const pixelBudget=width<700?740000:1720000;
  const waterRatio=legacy?ratio:quality*Math.min(1.5,devicePixelRatio||1,Math.sqrt(pixelBudget/(width*height)));
- ocean.width=Math.max(1,Math.round(width*waterRatio));
- ocean.height=Math.max(1,Math.round(height*waterRatio));
+ pixelWidth=Math.max(1,Math.round(width*waterRatio));pixelHeight=Math.max(1,Math.round(height*waterRatio));
+ if(gpu)gpu.resize(pixelWidth,pixelHeight);
  ctx.setTransform(ratio,0,0,ratio,0,0);cpu.setTransform(ratio,0,0,ratio,0,0);
- if(gpu)gl.viewport(0,0,ocean.width,ocean.height);
  desiredDepth=readDepth();draw();
 }
 function readDepth(){const progress=clamp(scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight));return regionDepth ? regionDepth+(regionEnd-regionDepth)*progress : progress;}
@@ -220,33 +228,29 @@ function updateField(){
   prefetch(n);
   for(let j=n===step+1&&step>=0?1:0;j<2;j++){
    const slot=(n+j)%2;
-   gl.activeTexture(gl.TEXTURE2+slot);
-   gl.bindTexture(gl.TEXTURE_2D,pair[slot]);
    const pixels=buffer.get(n+j) || new Uint8Array(waves.field((n+j)/fps));
    fieldFrames[slot]=pixels;
-   gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,waves.size,waves.size,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
-   gl.generateMipmap(gl.TEXTURE_2D);
+   gpu.setField(slot,pixels);
   }
-  gl.uniform1i(gpu.currentField,2+n%2);
-  gl.uniform1i(gpu.nextField,3-n%2);
   step=n;
  }
- gl.uniform1f(gpu.blend,time*fps-n);
 
 }
 function renderWater(){
  if(!ready || (!legacy&&!surfaceImage.naturalWidth))return;
+ const view=viewState(),wakeField=experiment&&wakeActive?{W:wake.W,H:wake.H,tex:wake.tex}:null;
+ if(remote){
+  if(remote.busy)return;
+  remote.busy=true;remote.last=performance.now();
+  const seabed=!!$('wreck')&&document.documentElement.scrollHeight-height-scrollY<height*2.9;
+  remote.worker.postMessage({type:'render',...view,pixelWidth,pixelHeight,wakeField,seabed});
+  const state=remote;state.timeout=setTimeout(()=>remoteFailed(state),5000);
+  return;
+ }
  if(gpu){
-  if(!legacy){
-   updateField();
-   gl.uniform3fv(gpu.rayTransmission,spectralRay(52*depth*depth));
-   if(experiment){
-    gl.uniform1f(gpu.wakeGain,wakeActive?1:0);
-    if(wakeActive){gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,wakeTexture);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,wake.W,wake.H,0,gl.RGBA,gl.UNSIGNED_BYTE,wake.tex);}
-   }
-  }
-  gl.uniform2f(gpu.size,width,height);gl.uniform2f(gpu.par,cameraX,cameraY);
-  gl.uniform1f(gpu.t,time);gl.uniform1f(gpu.d,depth);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);return;
+  if(!legacy)updateField();
+  gpu.draw({...view,step,blend:time*fps-step,transmission:legacy?null:spectralRay(52*depth*depth),wakeField});
+  return;
  }
  if(!legacy){drawLight();if(experiment&&wakeActive)wake.canvas(cpu,depth);return;}
  // Deslocamento de faixas com sobreposição, para preservar a textura no fallback.
@@ -254,12 +258,12 @@ function renderWater(){
  const scale=Math.max(width/image.width,height/image.height)*1.06;
  const iw=image.width*scale,ih=image.height*scale;
  const x=(width-iw)/2+cameraX*width*.012,y=(height-ih)/2-depth*height*.31;
- const step=Math.max(3,Math.round(height/110));
- for(let py=0;py<height;py+=step){
+ const scanStep=Math.max(3,Math.round(height/110));
+ for(let py=0;py<height;py+=scanStep){
   const sampleY=clamp((py-y)/scale,0,image.height-1);
-  const available=Math.max(1,Math.min((step+1.25)/scale,image.height-sampleY));
+  const available=Math.max(1,Math.min((scanStep+1.25)/scale,image.height-sampleY));
   const sway=Math.sin(py*.035+time*1.1)*width*.009*Math.exp(-py/height*4.8)+Math.sin(py*.017-time*.7)*width*.002;
-  cpu.drawImage(image,0,sampleY,image.width,available,x+sway,py,iw,step+1.25);
+  cpu.drawImage(image,0,sampleY,image.width,available,x+sway,py,iw,scanStep+1.25);
  }
  const dark=cpu.createLinearGradient(0,0,0,height);
  dark.addColorStop(0,'rgba(23,3,12,'+(depth*.9)+')');
@@ -352,18 +356,19 @@ function drawWorldBubbles(dt){
  drawLenses(ctx,visible,view,surfaceImage);
 }
 
+function redrawPaused(){if(paused)draw()}
 function draw(dt=0){
  if(!ready)return;
  if(experiment&&wake){wakeActive=wake.step(dt);refractContent(wakeActive?wake:null,width,height,depth);}
  renderWater();
- drawSeabed({width,height,time,depth,fields:gpu&&!legacy&&fieldFrames.every(Boolean)?[fieldFrames[step%2],fieldFrames[1-step%2]]:null,blend:time*fps-step});
+ drawSeabed({width,height,time,depth,fields:remote?remote.fields:gpu&&!legacy&&fieldFrames.every(Boolean)?[fieldFrames[step%2],fieldFrames[1-step%2]]:null,blend:remote?remote.blend:time*fps-step});
  ctx.clearRect(0,0,width,height);
  if(legacy){renderParticles();renderBubbles(dt);}
- else {ctx.save();ctx.globalAlpha=depth>0?1:exposureAt(time);const view=viewState();drawPlankton(dt);drawMarineSnow(ctx,view,dt);drawAbyssalPulse(ctx,view,dt);drawWorldBubbles(dt);ctx.restore();}
+ else {ctx.save();ctx.globalAlpha=depth>0?1:exposureAt(time);const view=viewState();drawPlankton(dt);drawMarineSnow(ctx,view,dt,redrawPaused);drawAbyssalPulse(ctx,view,dt);drawWorldBubbles(dt);ctx.restore();}
 }
 function tick(now){
  const elapsed=Math.max(0,(now-last)/1000),dt=Math.min(.08,elapsed);last=now;
- if(gpu&&!legacy&&!paused){slowFrames=elapsed>.04?slowFrames+1:Math.max(0,slowFrames-2);
+ if((gpu||remote)&&!legacy&&!paused){if(gpu)slowFrames=elapsed>.04?slowFrames+1:Math.max(0,slowFrames-2);
   if(slowFrames>35&&quality>.73){quality*=.83;slowFrames=0;resize();}
  }
  if(!ready){frame=requestAnimationFrame(tick);return;}
@@ -393,17 +398,18 @@ async function init(){
  try {
   if(legacy)await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=reject;image.src='water.webp';});
   else {
-   surfaceImage.src='open-water.webp';
-   await surfaceImage.decode();
-   if(!forceLight){
-    palette.src='irradiance.png';
-    const [res]=await Promise.all([fetch('water.frag'),palette.decode()]);
+   surfaceImage.src='open-water.webp?v=1fbfc81efa8f';
+   if(forceLight)await surfaceImage.decode();
+   else {
+    palette.src='irradiance.png?v=28be2322fbcd';
+    const [res]=await Promise.all([fetch('water.frag'),palette.decode(),surfaceImage.decode()]);
     if(!res.ok)throw new Error('Shader não carregado');
     shaderSource=(experiment?'#define CURSOR_WAKE\n':'')+await res.text();
    }
   }
-  ready=true;time=0;depth=readDepth();
-  if(forceLight||!startGL())useFallback();
+  time=0;depth=readDepth();
+  if(forceLight||!(await startRemote())&&!startGL())useFallback();
+  ready=true;
  } catch(err){console.warn(err.message);ready=true;useFallback();}
  resize();last=performance.now();
 }

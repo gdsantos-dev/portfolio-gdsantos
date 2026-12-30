@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { readdir } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { once } from 'node:events';
 const port=3197;
 const origin='http://127.0.0.1:'+port;
@@ -35,7 +36,7 @@ try{
   const oldDash=await get('/'+lang+'/projeto/?id=dashliq',{redirect:'manual'});check(oldDash.status===302&&oldDash.headers.get('location')==='/'+lang+'/dashliq.html','old Dash');
   const scout=await get('/'+lang+'/projeto/?id=scoutliq');check(scout.ok&&(await scout.text()).includes('<title>ScoutLIQ | Guilherme Santos</title>'),'legacy Scout');
   const shortLocale=await get('/'+lang,{redirect:'manual'});check(shortLocale.status===308&&shortLocale.headers.get('location')==='/'+lang+'/','locale redirect');
-  for(const asset of ['ocean.js','content.js','content-refraction.js','cursor-wake.js','live-preview.js','bubbles.js','marine.js','marine-snow.js','pulso-abissal.js','spectral-optics.js','seabed.js','water.webp','open-water.webp','water.frag','wave-worker.js','spectrum.js','marine-snow-atlas.png','irradiance.png','frames/water-00.webp','fonts/carta-nautica-completa.woff','wreck/scene.js','wreck/bottom-landscape.webp']){
+  for(const asset of ['ocean.js','surface-worker.js','water-renderer.js','content.js','content-refraction.js','cursor-wake.js','live-preview.js','bubbles.js','marine.js','marine-snow.js','pulso-abissal.js','spectral-optics.js','seabed.js','water.webp','open-water.webp','water.frag','wave-worker.js','spectrum.js','marine-snow-atlas.png','marine-snow-atlas.webp','irradiance.png','frames/water-00.webp','fonts/carta-nautica-completa.woff','fonts/carta-nautica-completa.woff2','fonts/technical.woff2','fonts/bodoni-display.woff2','wreck/scene.js','wreck/bottom-landscape.webp']){
    const res=await get('/'+lang+'/'+asset,{method:'HEAD'});check(res.ok,asset);
   }
   for(const frame of frames){const res=await get('/'+lang+'/frames/'+frame,{method:'HEAD'});check(res.ok,lang+' '+frame);}
@@ -53,6 +54,10 @@ try{
  const namedPdf=await get('/data/curriculos/Guilherme%20Dos%20Santos%20curriculo.pdf');check(namedPdf.ok,'named PDF');
  for(const asset of ['/main.js','/project-case.js','/project-case.css','/style.css','/data/projects.json'])check((await get(asset,{method:'HEAD'})).ok,'legacy '+asset);
  const homepage=await get('/pt/');check(homepage.headers.get('x-frame-options')==='DENY','home framing denied');
+ const image=await get('/pt/open-water.webp');const hash=createHash('sha256').update(Buffer.from(await image.arrayBuffer())).digest('hex').slice(0,12);
+ const cached=await get('/pt/open-water.webp?v='+hash,{method:'HEAD'});check(cached.headers.get('cache-control')==='public, max-age=31536000, immutable','content fingerprint cache');
+ const invalidCache=await get('/pt/open-water.webp?v=000000000000',{method:'HEAD'});check(!invalidCache.headers.get('cache-control').includes('immutable'),'wrong fingerprint must not cache');
+ check(homepage.headers.get('cache-control')==='no-cache','HTML always revalidates');
  const missing=await get('/pt/nonexistent.txt');check(missing.status===404,'404');
  const dotfile=await get('/.env');check(dotfile.status===400,'dotfile denied');
  const post=await get('/pt/',{method:'POST'});check(post.status===405,'method denied');

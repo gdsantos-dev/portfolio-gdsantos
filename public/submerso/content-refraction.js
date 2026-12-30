@@ -60,7 +60,7 @@ function vectorLettering(){
  };
 }
 export function createContentRefraction(){
- const svg=el('svg',{'aria-hidden':'true',width:0,height:0,style:'position:fixed;inset:0;pointer-events:none'});
+ const svg=el('svg',{'aria-hidden':'true',width:0,height:0,class:'refraction-defs'});
  const defs=el('defs');svg.append(defs);document.body.append(svg);
  const map=document.createElement('canvas'),context=map.getContext('2d');
  const targets=new Map(),drawLettering=vectorLettering();let buffer,enabled=false;
