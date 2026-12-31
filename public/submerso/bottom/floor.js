@@ -29,7 +29,7 @@ export async function createBottom(host,lite,aspect){
  };
  function install(data){
   clear();
-  for(const [i,part] of data.meshes.entries()){
+  for(const part of data.meshes){
    const g=new T.BufferGeometry();
    for(const [name,a] of Object.entries(part.attributes))g.setAttribute(name,new T.BufferAttribute(a.array,a.itemSize,a.normalized));
    g.setIndex(new T.BufferAttribute(part.index,1));

@@ -30,14 +30,13 @@ export async function scan(id){
  return (await shelves)[id]
 }
 // Local X points to starboard, -Z away from the eye. Bake contact in this space.
-export function buildRelief(group,meshes,materials,camera,lite,name){
+export function buildRelief(group,meshes,materials,camera,lite){
  const aspect=camera.aspect;
  const k=Math.tan(camera.fov*Math.PI/360)*aspect;
  const shift=camera.projectionMatrix.elements[8]*k;
  const mid=d=>d*shift;
  const radius=d=>d*k;
  const tall=aspect<.85;
- const ravine=name==='canal',shelf=name==='laje';
  const distanceScale=tall?1.15:1;
  const rng=random(6619),transforms=new Map(),obj=new T.Object3D();
  const y=(x,d)=>{
@@ -53,7 +52,7 @@ export function buildRelief(group,meshes,materials,camera,lite,name){
     const bar=.175*Math.exp(-Math.pow((cross+.22-.16*Math.sin(.61*d))*6,2));
     const chute=.14*Math.exp(-Math.pow((cross-.13+.12*drift)*5,2));
     const toe=Math.max(0,Math.min(1,(rift-.09)*2.6));
-    return (tall?-.55:-1.06)+(tall?.38:ravine?1.02:.54)*rift+.14*s+.021*fb(x*1.13,d*.91)
+    return (tall?-.55:-1.06)+(tall?.38:.54)*rift+.14*s+.021*fb(x*1.13,d*.91)
           +ridges+bar-chute+toe*.088*fb(x*.96+.07*d,d*.86)-.085*Math.max(0,d-14);
  };
  const grid=new T.PlaneGeometry(1,1,lite?96:151,lite?100:135);

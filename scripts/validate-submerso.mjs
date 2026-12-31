@@ -25,6 +25,16 @@ try{
  await Promise.race([once(server.stdout,'data'),once(server,'exit').then(()=>{throw Error('server exited')})]);
  const health=await get('/health');check(health.ok,'health');
  const root=await get('/',{redirect:'manual'});check(root.status===302&&root.headers.get('location')==='/pt/','root');
+ const shelves=Buffer.from(await (await get('/pt/bottom/shelves.bin')).arrayBuffer());
+ let offset=0;
+ for(let i=0;i<6;i++){
+  check(offset+8<=shelves.length,'packed mesh header '+i);
+  const vertices=shelves.readUInt32LE(offset),indices=shelves.readUInt32LE(offset+4);
+  check(vertices>0&&vertices<=65535&&indices>0&&indices%3===0,'packed mesh dimensions '+i);
+  offset+=8+vertices*16+2*(indices+indices%2);
+  check(offset<=shelves.length,'packed mesh extent '+i);
+ }
+ check(offset===shelves.length,'packed shelf archive complete');
  const frames=(await readdir('public/submerso/frames')).filter(name=>/^water-\d{2,3}\.webp$/.test(name));
  check(frames.length===144,'all fallback animation frames');
  for(let i=0;i<144;i++)check(frames.includes('water-'+String(i).padStart(2,'0')+'.webp'),'fallback frame '+i);
@@ -58,10 +68,10 @@ try{
   const oldDash=await get('/'+lang+'/projeto/?id=dashliq',{redirect:'manual'});check(oldDash.status===302&&oldDash.headers.get('location')==='/'+lang+'/dashliq.html','old Dash');
   const scout=await get('/'+lang+'/projeto/?id=scoutliq');check(scout.ok&&(await scout.text()).includes('<title>ScoutLIQ | Guilherme Santos</title>'),'legacy Scout');
   const shortLocale=await get('/'+lang,{redirect:'manual'});check(shortLocale.status===308&&shortLocale.headers.get('location')==='/'+lang+'/','locale redirect');
-  for(const asset of ['ocean.js','surface-worker.js','water-renderer.js','content.js','content-refraction.js','cursor-wake.js','live-preview.js','bubbles.js','marine.js','marine-snow.js','pulso-abissal.js','spectral-optics.js','seabed.js','water.webp','open-water.webp','water.frag','wave-worker.js','spectrum.js','marine-snow-atlas.png','marine-snow-atlas.webp','irradiance.png','frames/water-00.webp','fonts/carta-nautica-completa.woff','fonts/carta-nautica-completa.woff2','fonts/technical.woff2','fonts/bodoni-display.woff2','wreck/scene.js','wreck/assets-worker.js','bottom/landscape.png','bottom/portrait.png','bottom/landscape.webp','bottom/portrait.webp','bottom/floor.js','bottom/camera.js','bottom/layout.js','bottom/worker.js','bottom/relief.js','bottom/material.js',...Array.from({length:6},(_,i)=>'bottom/scan'+i+'.bin'),...['coast_rocks_03','coral_mud_01'].flatMap(id=>['diff','nor_gl','arm'].map(k=>'bottom/'+id+'_'+k+'_1k.jpg')),'bottom/seaside_rock_diff_1k.jpg','bottom/seaside_rock_nor_gl_1k.jpg']){
+  for(const asset of ['ocean.js','surface-worker.js','water-renderer.js','content.js','content-refraction.js','cursor-wake.js','live-preview.js','bubbles.js','marine.js','marine-snow.js','pulso-abissal.js','spectral-optics.js','seabed.js','water.webp','open-water.webp','water.frag','wave-worker.js','spectrum.js','marine-snow-atlas.webp','irradiance.png','frames/water-00.webp','fonts/carta-nautica-completa.woff','fonts/carta-nautica-completa.woff2','fonts/technical.woff2','fonts/bodoni-display.woff2','wreck/scene.js','wreck/assets-worker.js','bottom/landscape.png','bottom/portrait.png','bottom/landscape.webp','bottom/portrait.webp','bottom/floor.js','bottom/camera.js','bottom/layout.js','bottom/worker.js','bottom/relief.js','bottom/material.js','bottom/shelves.bin','bottom/stone-base.jpg','bottom/stone-surface.jpg','bottom/joints.jpg','bottom/silt-base.jpg','bottom/silt-surface.jpg']){
    const res=await get('/'+lang+'/'+asset,{method:'HEAD'});check(res.ok,asset);
   }
-  const scan=await get('/'+lang+'/bottom/scan0.bin',{method:'HEAD'});check(scan.headers.get('content-type')==='application/octet-stream','scan MIME');
+  const scan=await get('/'+lang+'/bottom/shelves.bin',{method:'HEAD'});check(scan.headers.get('content-type')==='application/octet-stream','packed shelves MIME');
   for(const frame of frames){const res=await get('/'+lang+'/frames/'+frame,{method:'HEAD'});check(res.ok,lang+' '+frame);}
   for(const demo of ['orliq-live','dashliq-live']){
    const res=await get('/'+lang+'/projects/'+demo+'/index.html');

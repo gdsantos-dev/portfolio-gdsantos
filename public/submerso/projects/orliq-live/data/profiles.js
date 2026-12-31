@@ -1,5 +1,4 @@
 // O primeiro link visível recebe o destaque. Use visible: false para ocultar um link.
-export const profileSlug = 'gdsantos.dev';
 export const profile = {
   name: 'gdsantos',
   bio: 'Desenvolvimento de software',

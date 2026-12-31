@@ -30,7 +30,7 @@ export function createSeabedLayer(){
    return import('./wreck/scene.js?v=81').then(async ({createSeabed})=>{
     engine=await createSeabed(canvas,lite,prepared,view.width/view.height);
     canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();engine?.dispose();engine=null;fallback()},{once:true});
-    if(view?.fields){engine.render({...view,approach:1});warmed=true;}
+    if(view?.fields){engine.render(view);warmed=true;}
    }).catch(fallback);
   };
   if('requestIdleCallback' in window)requestIdleCallback(start,{timeout:750});else setTimeout(start,0);
@@ -48,7 +48,7 @@ export function createSeabedLayer(){
   if(useGPU&&v.fields){
    canvas.hidden=false;poster.hidden=true;
    const now=performance.now();
-   if(now-lastDraw>=32){engine.render({...v,approach:1});lastDraw=now;}
+   if(now-lastDraw>=32){engine.render(v);lastDraw=now;}
   }else{canvas.hidden=true;poster.hidden=false;}
  };
 }

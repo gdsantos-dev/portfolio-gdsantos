@@ -39,41 +39,10 @@ a,button{font:inherit;color:inherit}button{cursor:pointer}a:focus-visible,button
 .link-share:hover{color:var(--ink);transform:scale(1.08)}
 .link-target:focus-visible,.link-share:focus-visible{outline-offset:-3px}
 .footer{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:19px;font-size:11px;color:#b8aea1}
-.toast{position:fixed;top:max(12px,calc(env(safe-area-inset-top) + 6px));left:50%;transform:translate(-50%,-5px);opacity:0;width:max-content;max-width:calc(100vw - 32px);padding:12px 25px;color:#f7eaf0;background:radial-gradient(ellipse closest-side,#170c15f2 20%,#190d16d9 54%,#26101b7a 77%,transparent 100%);font-size:13px;line-height:1.4;text-align:center;text-shadow:0 1px 6px #000,0 0 13px #000;pointer-events:none;transition:opacity .28s,transform .28s;z-index:10}
-.toast.visible{opacity:1;transform:translate(-50%,0)}
-.share-dialog{width:min(416px,calc(100% - 32px));max-height:calc(100svh - 32px);margin:auto;padding:26px;color:var(--ink);background:transparent;border:0;box-shadow:none;overflow:auto}
-.share-dialog[open]{animation:dialog-in .52s cubic-bezier(.22,.61,.25,1) both}
-.share-dialog::backdrop{background:#080608b8;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);animation:share-backdrop-in .52s ease both}
-.share-dialog[open].is-closing{animation:dialog-out .36s cubic-bezier(.4,0,.5,1) both;pointer-events:none}
-.share-dialog.is-closing::backdrop{animation:share-backdrop-out .36s ease both}
-@keyframes dialog-in{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
-@keyframes dialog-out{from{opacity:1;transform:none}to{opacity:0;transform:translateY(11px) scale(.99)}}
-@keyframes share-backdrop-in{from{opacity:0}to{opacity:1}}
-@keyframes share-backdrop-out{from{opacity:1}to{opacity:0}}
-.share,.share-dialog button,.share-dialog a{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
-.dialog-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
-.dialog-kicker{font-size:12px;color:#d3b4bd;letter-spacing:.035em;margin:0 0 6px}
-.dialog-head h2{font:400 clamp(26px,7vw,30px)/1.12 var(--sans);letter-spacing:-.04em;margin:0;overflow-wrap:anywhere}
-.dialog-head h2:focus{outline:none}
-.dialog-close{width:44px;height:44px;flex:0 0 44px;display:grid;place-items:center;background:transparent;border:0;border-radius:50%;color:#e7d4da;transition:background .2s,color .2s}
-.dialog-close:hover{background:#ffffff0d;color:var(--ink)}
-.dialog-close:focus-visible{outline-color:#d48c9e;outline-offset:1px;border-radius:50%}
-.share-address{margin:18px 0 21px;min-width:0}
-.share-address span{font-size:12px;color:var(--muted);display:block;margin-bottom:5px}
-.share-address p{font-size:14px;line-height:1.5;color:#e8dce0;overflow-wrap:anywhere;margin:0}
-.share-choices{display:grid;gap:7px}
-.share-copy,.share-services a,.native-share{min-height:48px;display:flex;justify-content:center;align-items:center;gap:9px;padding:12px 8px;font-size:14px;background:transparent;text-decoration:none;border:0;transition:background .2s,color .2s}
-.share-copy{min-height:51px;color:#fff4f6;transition:color .2s,opacity .2s}
-.share-copy svg{color:var(--accent)}
-.share-copy:hover,.share-copy:focus-visible{color:#f3acbf}
-.share-copy:active{opacity:.72}
-.share-services{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px}
-.share-services a{color:#dfd6d9}
-.share-services a svg,.native-share svg{flex:none;color:#d4a5b3}
-.share-services a:hover,.native-share:hover{color:var(--ink)}
-.native-share{color:#bfb0b7;font-size:13px;min-height:44px}
-@media(max-width:350px){.share-dialog{padding:20px}.share-services a{font-size:13px}.native-share{font-size:12px}}
-[hidden]{display:none!important}.missing{max-width:600px;padding:16vh 24px;margin:auto}
+
+.share{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+
+[hidden]{display:none!important}
 
 @media(max-width:760px){
  .canvas{padding:14px max(20px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-bottom))}

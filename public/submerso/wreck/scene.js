@@ -21,7 +21,7 @@ export async function createSeabed(canvas,lite=false,prepared=null,aspect=innerW
  function frameTexture(tex,data,previous){if(data&&data!==previous){tex.image.data.set(data);tex.needsUpdate=true;return data}return previous}
  return {
   render(view){
-   const {width,height,time,depth,approach,fields,blend}=view;
+   const {width,height,time,depth,fields,blend}=view;
    const now=performance.now(),interval=now-lastFrame;lastFrame=now;
    // Keep geometry and textures intact; adjust only the pixel workload on sustained slow frames.
    if(interval>65&&interval<300){slowFrames++;fastFrames=0;}
@@ -30,7 +30,7 @@ export async function createSeabed(canvas,lite=false,prepared=null,aspect=innerW
    if(slowFrames>=10&&scale>.83){scale=.83;slowFrames=0;resized=true;}
    if(fastFrames>=60&&scale<1){scale=1;fastFrames=0;resized=true;}
    if(w!==width||h!==height){w=width;h=height;
-    pose=positionCamera(cam,w/h,'enseada');bed.place(cam);resized=true;
+    pose=positionCamera(cam,w/h);bed.place(cam);resized=true;
    }
    if(resized){
     const ratio=scale*Math.min(devicePixelRatio||1,lite?1.65:1.5,Math.sqrt((lite?850000:1250000)/(w*h)));
