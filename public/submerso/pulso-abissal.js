@@ -88,7 +88,8 @@ export function drawAbyssalPulse(ctx,view,dt){
  const {width:w,height:h}=view,scale=Math.min(w,h)/850,prior=ctx.globalAlpha;
  for(const o of field.organisms){
   if(o.glow<.035&&o.warm<.025)continue;
-  const x=o.x/field.W*w,y=o.y/field.H*h;
+  const point={x:o.x/field.W*w,y:o.y/field.H*h};
+  const {x,y}=view.refract?view.refract(point):point;
   const edge=smooth(0,26,Math.min(x,w-x,y,h-y));
   const alpha=prior*(o.glow+.24*o.warm)*strength*edge*(1-.68*o.z)*.83;
   if(alpha<.018)continue;

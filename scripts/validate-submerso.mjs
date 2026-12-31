@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { createWake } from '../public/submerso/cursor-wake.js';
+import { project } from '../public/submerso/marine.js';
 import { spawn } from 'node:child_process';
 import { readdir } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
@@ -10,6 +12,16 @@ let checks=0;
 const check=(value,message)=>{assert.ok(value,message);checks++};
 const get=async(path,opts)=>fetch(new URL(path,origin),opts);
 try{
+ const wake=createWake(1280,720),point={x:640,y:360};
+ check(wake.refract({...point},1280,720,0).x===point.x,'neutral cursor field');
+ wake.move(.4,.5,0);wake.move(.6,.5,20);wake.step(1/60);
+ check(!!wake.bounds,'cursor generates a field');
+ let displaced=0;
+ for(let y=310;y<=410;y+=5)for(let x=500;x<=780;x+=5){const q=wake.refract({x,y},1280,720,.2);assert.ok(Number.isFinite(q.x)&&Number.isFinite(q.y));if(Math.abs(q.x-x)+Math.abs(q.y-y)>.1)displaced++;}
+ check(displaced>0,'particle refraction follows the same wake');
+ const far=wake.refract({x:0,y:0},1280,720,0);check(far.x===0&&far.y===0,'outside wake remains still');
+ const view={width:1280,height:720,depth:.2,time:0,cameraX:0,cameraY:0};const q=project(0,-5,4,view),r=project(0,-5,4,{...view,refract:p=>({...p,x:p.x+1})});check(r.x===q.x+1&&r.y===q.y&&r.distance===q.distance,'projection only bends rendered position');
+ for(let i=0;i<40;i++)wake.step(.08);check(wake.bounds===null&&wake.refract({...point},1280,720,0).x===point.x,'wave clears completely');
  await Promise.race([once(server.stdout,'data'),once(server,'exit').then(()=>{throw Error('server exited')})]);
  const health=await get('/health');check(health.ok,'health');
  const root=await get('/',{redirect:'manual'});check(root.status===302&&root.headers.get('location')==='/pt/','root');

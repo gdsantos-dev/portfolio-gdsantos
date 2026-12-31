@@ -1,12 +1,12 @@
 import {createWaterRenderer} from './water-renderer.js?v=76';
 import {rise,drawLenses} from './bubbles.js?v=75';
 import {spectrum} from './spectrum.js';
-import {project,cameraDepth} from './marine.js';
+import {project,cameraDepth} from './marine.js?v=82';
 import {spectralRay} from './spectral-optics.js';
 import {drawMarineSnow} from './marine-snow.js?v=75';
-import {drawAbyssalPulse} from './pulso-abissal.js';
-import {createWake} from './cursor-wake.js';
-import {createContentRefraction} from './content-refraction.js?v=76';
+import {drawAbyssalPulse} from './pulso-abissal.js?v=82';
+import {createWake} from './cursor-wake.js?v=82';
+import {createContentRefraction} from './content-refraction.js?v=82';
 import {createSeabedLayer,seabedPreload} from './seabed.js?v=81';
 const $ = id => document.getElementById(id);
 let ocean=$('ocean');
@@ -315,7 +315,7 @@ function renderBubbles(dt){
 
 const plankton=Array.from({length:112},()=>({x:range(-12,12),y:range(-13,-1.2),z:range(1.3,26),p:range(0,6.28),s:range(.004,.018)}));
 function drawPlankton(dt){
- const view=viewState(),cam=cameraDepth(depth,time);
+ const view=particleView(),cam=cameraDepth(depth,time);
  for(const p of plankton){
   p.x+=Math.sin(time*.35+p.p)*dt*.055;p.y+=dt*.022*Math.sin(time*.22+p.p);
   if(Math.abs(p.y+cam)>15){p.y=Math.min(-.95,-cam+range(-12,8));p.x=range(-12,12);p.z=range(1.3,26);}
@@ -336,8 +336,9 @@ const worldBubbles=Array.from({length:13},(_,i)=>({
  speed:range(.19,.38),phase:range(0,6.28),burst:false
 }));
 function viewState(){return {width,height,depth,time,cameraX,cameraY};}
+function particleView(){const view=viewState();if(wakeActive)view.refract=point=>wake.refract(point,width,height,depth);return view;}
 function drawWorldBubbles(dt){
- const view=viewState(),cam=cameraDepth(depth,time),visible=[];
+ const view=particleView(),cam=cameraDepth(depth,time),visible=[];
  for(let i=worldBubbles.length-1;i>=0;i--){
   const b=worldBubbles[i],shape=rise(b,dt,time);
   const ceiling=Math.min(-.85,-cam+1.1);
@@ -364,7 +365,7 @@ function draw(dt=0){
  drawSeabed({width,height,time,depth,fields:remote?remote.fields:gpu&&!legacy&&fieldFrames.every(Boolean)?[fieldFrames[step%2],fieldFrames[1-step%2]]:null,blend:remote?remote.blend:time*fps-step});
  ctx.clearRect(0,0,width,height);
  if(legacy){renderParticles();renderBubbles(dt);}
- else {ctx.save();ctx.globalAlpha=depth>0?1:exposureAt(time);const view=viewState();drawPlankton(dt);drawMarineSnow(ctx,view,dt,redrawPaused);drawAbyssalPulse(ctx,view,dt);drawWorldBubbles(dt);ctx.restore();}
+ else {ctx.save();ctx.globalAlpha=depth>0?1:exposureAt(time);const view=particleView();drawPlankton(dt);drawMarineSnow(ctx,view,dt,redrawPaused);drawAbyssalPulse(ctx,view,dt);drawWorldBubbles(dt);ctx.restore();}
 }
 function tick(now){
  const elapsed=Math.max(0,(now-last)/1000),dt=Math.min(.08,elapsed);last=now;

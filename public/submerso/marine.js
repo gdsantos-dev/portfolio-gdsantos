@@ -5,7 +5,8 @@ export function project(x,y,z,view){
  const dz=z-cy*.45;
  if(dz<.55 || y>=-.8)return null;
  const aspect=w/h;
- return {x:w*(.5+(x-cx*.65)/(dz*1.7*aspect)),
+ const point={x:w*(.5+(x-cx*.65)/(dz*1.7*aspect)),
          y:h*(.5-((y+cameraDepth(d,t))/dz-.015-cy*.05)/1.56),
          unit:h/(dz*1.56),distance:Math.hypot(x-cx*.65,y+cameraDepth(d,t),dz)};
+ return view.refract?view.refract(point):point;
 }

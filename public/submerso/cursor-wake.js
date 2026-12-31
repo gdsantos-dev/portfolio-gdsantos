@@ -68,5 +68,16 @@ export function createWake(width,height){
   }
   ctx.putImageData(out,xb,yb);
  }
- return {W,H,tex,move,step,canvas,leave(){point=null},get bounds(){return bounds}};
+ function refract(point,width,height,depth){
+  if(!bounds)return point;
+  const u=point.x/width*(W-1),q=point.y/height*(H-1);
+  if(u<bounds[0]-1||u>bounds[2]+1||q<bounds[1]-1||q>bounds[3]+1)return point;
+  const x=clamp(u,0,W-1),y=clamp(q,0,H-1),ix=x|0,iy=y|0,fx=x-ix,fy=y-iy;
+  const a=(iy*W+ix)*4,b=(iy*W+Math.min(ix+1,W-1))*4,c=(Math.min(iy+1,H-1)*W+ix)*4,d=c+b-a;
+  const amp=Math.min(width,height)*.032*(1-.32*depth)/127;
+  point.x-=amp*((tex[a]*(1-fx)+tex[b]*fx)*(1-fy)+(tex[c]*(1-fx)+tex[d]*fx)*fy-128);
+  point.y-=amp*((tex[a+1]*(1-fx)+tex[b+1]*fx)*(1-fy)+(tex[c+1]*(1-fx)+tex[d+1]*fx)*fy-128);
+  return point;
+ }
+ return {W,H,tex,move,step,canvas,refract,leave(){point=null},get bounds(){return bounds}};
 }
