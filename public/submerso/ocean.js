@@ -7,7 +7,7 @@ import {drawMarineSnow} from './marine-snow.js?v=75';
 import {drawAbyssalPulse} from './pulso-abissal.js?v=82';
 import {createWake} from './cursor-wake.js?v=82';
 import {createContentRefraction} from './content-refraction.js?v=82';
-import {createSeabedLayer,seabedPreload} from './seabed.js?v=81';
+import {createSeabedLayer,seabedPreload} from './seabed.js?v=84';
 const $ = id => document.getElementById(id);
 let ocean=$('ocean');
 const fallback=$('fallback'),life=$('life');

@@ -20,8 +20,9 @@ function prepareAssets(lite){
 export function createSeabedLayer(){
  const canvas=document.querySelector('#wreck'),poster=document.querySelector('#wreck-poster');
  if(!canvas)return ()=>{};
- let engine,pending=false,failed=false,warmed=false,visible=false,useGPU=false,view,lastDraw=-Infinity;
- function fallback(){failed=true;useGPU=false;canvas.hidden=true;poster.hidden=false}
+ let engine,pending=false,failed=false,view,lastDraw=-Infinity;
+ function showPoster(){canvas.hidden=true;poster.classList.remove('seabed-live')}
+ function fallback(){failed=true;showPoster()}
  function begin(){
   pending=true;
   const start=()=>{
@@ -30,25 +31,23 @@ export function createSeabedLayer(){
    return import('./wreck/scene.js?v=81').then(async ({createSeabed})=>{
     engine=await createSeabed(canvas,lite,prepared,view.width/view.height);
     canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();engine?.dispose();engine=null;fallback()},{once:true});
-    if(view?.fields){engine.render(view);warmed=true;}
+    if(view?.fields){engine.render(view);lastDraw=performance.now();}
+    update(view);
    }).catch(fallback);
   };
   if('requestIdleCallback' in window)requestIdleCallback(start,{timeout:750});else setTimeout(start,0);
  }
- return v=>{
+ function update(v){
   view=v;
   const extent=Math.max(0,document.documentElement.scrollHeight-v.height),offset=seabedOffset(scrollY,extent);
   if(v.fields&&!pending&&!failed&&offset<v.height*seabedPreload(v.width))begin();
-  // The poster is in the same position as the model and is always present
-  // before loading. Never switch renderers while the object is in view.
-  if(offset>=v.height){
-   visible=false;canvas.hidden=true;poster.hidden=false;return;
-  }
-  if(!visible){visible=true;useGPU=!!(engine&&warmed&&!failed&&v.fields);}
-  if(useGPU&&v.fields){
-   canvas.hidden=false;poster.hidden=true;
-   const now=performance.now();
-   if(now-lastDraw>=32){engine.render(v);lastDraw=now;}
-  }else{canvas.hidden=true;poster.hidden=false;}
- };
+  if(offset>=v.height||!engine||failed||!v.fields){showPoster();return;}
+  // Render the current view before revealing it; fade the poster only once ready.
+  const now=performance.now();
+  try{
+   if(canvas.hidden||now-lastDraw>=32){engine.render(v);lastDraw=now;}
+   canvas.hidden=false;poster.classList.add('seabed-live');
+  }catch{fallback();}
+ }
+ return update;
 }
