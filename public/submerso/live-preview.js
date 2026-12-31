@@ -6,7 +6,7 @@ for (const preview of document.querySelectorAll('.live-preview')) {
   const sync = () => {
     if (!ready) return;
     const rect = preview.getBoundingClientRect();
-    const active = !document.hidden && rect.bottom > 0 && rect.top < innerHeight && rect.right > 0 && rect.left < innerWidth;
+    const active = !document.hidden && !document.querySelector('#shot-viewer[open]') && rect.bottom > 0 && rect.top < innerHeight && rect.right > 0 && rect.left < innerWidth;
     if (lastActive === active) return;
     lastActive = active;
     frame.contentWindow.postMessage({type:'orliq-preview-visibility', active}, location.origin);
@@ -27,5 +27,6 @@ for (const preview of document.querySelectorAll('.live-preview')) {
   preload.observe(preview);
   addEventListener('scroll', sync, {passive:true});
   addEventListener('resize', sync, {passive:true});
+  addEventListener('preview-viewer-change', sync);
   document.addEventListener('visibilitychange', sync);
 }

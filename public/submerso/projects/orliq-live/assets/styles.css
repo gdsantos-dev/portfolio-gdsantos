@@ -161,3 +161,7 @@ a,button{font:inherit;color:inherit}button{cursor:pointer}a:focus-visible,button
 #app img{pointer-events:none;-webkit-user-drag:none}
 
 html,body{overflow:hidden}
+
+html.expanded-preview{overflow:auto;scrollbar-width:none}
+html.expanded-preview body{overflow:visible}
+html.expanded-preview::-webkit-scrollbar{display:none}

@@ -6,7 +6,7 @@
     .map(hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255));
   const speed = .65;
   const lighting = .65;
-  let previewActive = false;
+  let previewActive = window===parent;
   addEventListener('message', event => {
     if (event.source !== parent || event.origin !== location.origin || event.data?.type !== 'orliq-preview-visibility') return;
     const active = event.data.active === true;

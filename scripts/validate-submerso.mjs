@@ -57,9 +57,12 @@ try{
     check((html.match(/href="projetos.html"/g)||[]).length===1,path+' single gallery navigation');
     if(route==='orliqme.html')check(html.includes('data-src="projects/orliq-live/index.html"')&&!html.includes('projects/orliq-me.jpg'),path+' live only');
     if(route==='dashliq.html')check(html.includes('data-src="projects/dashliq-live/index.html"'),path+' animated demo');
+    check(html.includes('id="shot-viewer"')&&html.includes('id="zoom-shot"'),path+' unified viewer');
+    if(route==='cuthub.html')check(html.includes('data-large="projects/cuthub-overview-3x.png"'),path+' native high-resolution capture');
+    else check(html.includes('data-live-expand'),path+' live enlargement');
 
    }
-   const links=[...html.matchAll(/(?:href|src|data-src|srcset)="([^"]+)"/g)].map(m=>m[1]).filter(s=>s&&!s.startsWith('#')&&!s.startsWith('?')&&!/^(https?:|mailto:|tel:)/.test(s));
+   const links=[...html.matchAll(/(?:href|src|data-src|data-large|srcset)="([^"]+)"/g)].map(m=>m[1]).filter(s=>s&&!s.startsWith('#')&&!s.startsWith('?')&&!/^(https?:|mailto:|tel:)/.test(s));
    for(const href of new Set(links)){
     const url=new URL(href,origin+path);
     const res=await fetch(url,{method:'HEAD'});check(res.ok,url.pathname);

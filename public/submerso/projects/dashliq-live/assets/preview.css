@@ -2041,3 +2041,14 @@ body.preview-playing .od-summary-atmosphere--fallback{animation-play-state:runni
 
 .orliq-design .od-summary-greeting{font-weight:600}
 .orliq-design .od-summary-period select{width:100%;padding:10px 14px;border-radius:13px;font:inherit;border:1px solid rgba(184,205,232,.13);background:#111e30;color:#e7edf6}
+
+html.expanded-preview{overflow:auto;scrollbar-width:none}
+html.expanded-preview body.orliq-design{overflow:visible}
+html.expanded-preview::-webkit-scrollbar{display:none}
+.expanded-preview .od-summary-chart svg{overflow:visible}
+
+@media(max-width:540px){
+ .expanded-preview .orliq-design .od-summary-trend-head{flex-wrap:wrap;align-items:center;gap:.8rem}
+ .expanded-preview .orliq-design .od-summary-period{flex:0 0 auto;width:144px;max-width:100%}
+ .expanded-preview .orliq-design .od-summary-trend h1{flex:1 1 150px}
+}
