@@ -150,111 +150,141 @@ void main(){
  result=vec4(color,1.);
 }`;
 export async function ivory(redraw){
- const canvas=document.createElement('canvas');
- canvas.width=canvas.height=innerWidth<700?176:224;
+ return prepareIvory()(redraw)
+}
+export function prepareIvory(offscreen=null){
+ const canvas=offscreen||document.createElement('canvas');
+ if(!offscreen)canvas.width=canvas.height=innerWidth<700?176:224;
  const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'low-power'});
  if(!gl)throw Error('WebGL2');
- const load=async file=>{
-  const image=new Image();image.src=new URL(file,import.meta.url);await image.decode();return image
- };
- const [data,pigment,detail]=await Promise.all([fetch(new URL('./orbita.bin',import.meta.url)).then(r=>r.arrayBuffer()),load('marfim.jpg'),load('mineral.jpg')]);
- const counts=new Uint32Array(data,0,2);
- if(counts[0]!==15026||counts[1]!==82620||data.byteLength!==495820)throw Error('Orbita');
+ // Enqueue both shader compilations. LINK_STATUS is checked after decode.
  const program=gl.createProgram();
  for(const [type,source] of [[gl.VERTEX_SHADER,vert],[gl.FRAGMENT_SHADER,frag]]){
   const shader=gl.createShader(type);gl.shaderSource(shader,source);gl.compileShader(shader);
-  if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
   gl.attachShader(program,shader);gl.deleteShader(shader)
  }
- gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('Mineral');
- gl.useProgram(program);gl.enable(gl.DEPTH_TEST);
- // Expand the compact stream once for four-byte alignment.
- const array=new Float32Array(counts[0]*11),bytes=new DataView(data);
- for(let i=0;i<counts[0];i++){
-  const k=i*11,o=8+i*22;
-  for(let j=0;j<3;j++){
-   array[k+j]=bytes.getFloat32(o+4*j,true);
-   array[k+3+j]=bytes.getInt8(o+12+j)/127;
-   array[k+6+j]=bytes.getUint8(o+15+j)/255
+ gl.linkProgram(program);
+ return finish;
+ async function finish(redraw,onLoaded,files){
+  const load=async file=>{
+   const image=new Image();image.src=new URL(file,import.meta.url);await image.decode();return image
+  };
+  const [data,pigment,detail]=await Promise.all(files?
+   [files[0].arrayBuffer(),createImageBitmap(files[1]),createImageBitmap(files[2])]:
+   [fetch(new URL('./orbita.bin',import.meta.url)).then(r=>r.arrayBuffer()),load('marfim.jpg'),load('mineral.jpg')]);
+  const counts=new Uint32Array(data,0,2);
+  if(counts[0]!==15026||counts[1]!==82620||data.byteLength!==495820)throw Error('Orbita');
+  onLoaded?.();
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('Mineral');
+  gl.useProgram(program);gl.enable(gl.DEPTH_TEST);
+  // Expand the compact stream once for four-byte alignment.
+  const array=new Float32Array(counts[0]*11),bytes=new DataView(data);
+  for(let i=0;i<counts[0];i++){
+   const k=i*11,o=8+i*22;
+   for(let j=0;j<3;j++){
+    array[k+j]=bytes.getFloat32(o+4*j,true);
+    array[k+3+j]=bytes.getInt8(o+12+j)/127;
+    array[k+6+j]=bytes.getUint8(o+15+j)/255
+   }
+   array[k+9]=bytes.getUint16(o+18,true)/65535;array[k+10]=bytes.getUint16(o+20,true)/65535
   }
-  array[k+9]=bytes.getUint16(o+18,true)/65535;array[k+10]=bytes.getUint16(o+20,true)/65535
- }
- gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,array,gl.STATIC_DRAW);
- gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());
- gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(data,8+counts[0]*22),gl.STATIC_DRAW);
- ['position','normal','tint','uv'].forEach((name,i)=>{
-  const loc=gl.getAttribLocation(program,name);gl.enableVertexAttribArray(loc);
-  gl.vertexAttribPointer(loc,i===3?2:3,gl.FLOAT,false,44,i*12)
- });
- const loc=name=>gl.getUniformLocation(program,name);
- [pigment,detail].forEach((img,i)=>{
-  gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img);gl.generateMipmap(gl.TEXTURE_2D);
-  gl.uniform1i(loc(i?'relief':'pigment'),i)
- });
- const pose=loc('pose'),depth=loc('depth');
- const uniforms=Object.fromEntries(['windowUV','anchor','range','rayTransmission','blend','contactHeight','grade','lateral'].map(k=>[k,loc(k)]));
- const flat=new Uint8Array(128*128*4).fill(128),previous=[];
- const maps=['currentField','nextField'].map((key,i)=>{
-  gl.uniform1i(loc(key),2+i);
-  const tex=gl.createTexture();gl.activeTexture(gl.TEXTURE2+i);gl.bindTexture(gl.TEXTURE_2D,tex);
-  gl.texStorage2D(gl.TEXTURE_2D,8,gl.RGBA8,128,128);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
-  return tex
- });
- function illuminate(b,light){
-   const {width:w=1366,height:h=768,depth:d=b.p,fields,blend=0}=light;
-   if(fields && fields[0]===previous[1] && previous[0]!==previous[1]){
-    maps.reverse();previous.reverse();
-    gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,maps[1]);
-    gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,maps[0]);
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,array,gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(data,8+counts[0]*22),gl.STATIC_DRAW);
+  ['position','normal','tint','uv'].forEach((name,i)=>{
+   const loc=gl.getAttribLocation(program,name);gl.enableVertexAttribArray(loc);
+   gl.vertexAttribPointer(loc,i===3?2:3,gl.FLOAT,false,44,i*12)
+  });
+  const loc=name=>gl.getUniformLocation(program,name);
+  [pigment,detail].forEach((img,i)=>{
+   gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img);gl.generateMipmap(gl.TEXTURE_2D);
+   gl.uniform1i(loc(i?'relief':'pigment'),i);img.close?.()
+  });
+  // The support is the extremum of a linear projection. Skip contiguous
+  // blocks only when their entire bounding box lies above the best contact.
+  const blocks=[];
+  for(let start=0;start<array.length;start+=64*11){
+   const end=Math.min(start+64*11,array.length);
+   let x0=Infinity,y0=Infinity,z0=Infinity,x1=-Infinity,y1=-Infinity,z1=-Infinity;
+   for(let i=start;i<end;i+=11){
+    x0=Math.min(x0,array[i]);x1=Math.max(x1,array[i]);
+    y0=Math.min(y0,array[i+1]);y1=Math.max(y1,array[i+1]);
+    z0=Math.min(z0,array[i+2]);z1=Math.max(z1,array[i+2])
    }
-   for(let i=0;i<2;i++){
-    const pixels=fields?.[i]||flat;
-    if(previous[i]===pixels)continue;
-    gl.activeTexture(gl.TEXTURE2+i);
-    gl.bindTexture(gl.TEXTURE_2D,maps[i]);
-    gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,128,128,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
-    gl.generateMipmap(gl.TEXTURE_2D);previous[i]=pixels
-   }
-   const aspect=w/h,u=Math.min(1,aspect/1.5),v=Math.min(1,1.5/aspect);
-   const y=(light.offset==null?b.y-scrollY:b.y-document.documentElement.scrollHeight+h)-b.size*(low/.12+b.lift);
-   gl.uniform4f(uniforms.windowUV,(b.x/w-.5)*u+.5,(y/h-.5)*v+.5+.46*d,b.size*u/(w*.12),-b.size*v/(h*.12));
-   const [x0,y0,z0,l,r]=anchorAt(aspect);
-   gl.uniform4f(uniforms.anchor,x0,y0,z0,l);
-   gl.uniform1f(uniforms.range,3.5+(r-3.5)*b.p);
-   gl.uniform1f(uniforms.blend,blend);
-   gl.uniform1f(uniforms.lateral,.12*(b.x-.51*w)/b.size);
-   gl.uniform1f(uniforms.grade,b.slope);
-   gl.uniform1f(uniforms.contactHeight,low+.12*(b.lift+(b.bed-b.y)/b.size));
-   gl.uniform3fv(uniforms.rayTransmission,spectralRay(52*b.p*b.p));
- }
- const cache=document.createElement('canvas');cache.width=cache.height=canvas.width;
- const ctx=cache.getContext('2d');
- let lastLight,last=-1,lastSlope,low=0,contact=0;
- canvas.addEventListener('webglcontextlost',redraw);
- return {canvas,draw(b,t,light={}){
-   if(gl.isContextLost())return null;
-   const moved=t!==last||lastSlope!==b.slope;
-   if(moved){
-    const {sin,cos}=Math,X=cos(b.pitch),x=sin(b.pitch),Y=cos(b.yaw),y=sin(b.yaw),Z=cos(b.roll),z=sin(b.roll);
-    // Intrinsic XY, then roll in the image plane. The support uses this same transform.
-    const m=[Y*Z,Y*z,-y,x*y*Z-X*z,x*y*z+X*Z,x*Y,X*y*Z+x*z,X*y*z-x*Z,X*Y];
-    low=0;
-    for(let i=0;i<array.length;i+=11){
-     const a=array[i],c=array[i+1],d=array[i+2],h=-(m[1]*a+m[4]*c+m[7]*d);
-     const right=m[0]*a+m[3]*c+m[6]*d;
-     if(h-right*b.slope>low){low=h-right*b.slope;contact=right/.12}
+   blocks.push({start,end,x0,x1,y0,y1,z0,z1})
+  }
+  const pose=loc('pose'),depth=loc('depth');
+  const uniforms=Object.fromEntries(['windowUV','anchor','range','rayTransmission','blend','contactHeight','grade','lateral'].map(k=>[k,loc(k)]));
+  const flat=new Uint8Array(128*128*4).fill(128),previous=[];
+  const maps=['currentField','nextField'].map((key,i)=>{
+   gl.uniform1i(loc(key),2+i);
+   const tex=gl.createTexture();gl.activeTexture(gl.TEXTURE2+i);gl.bindTexture(gl.TEXTURE_2D,tex);
+   gl.texStorage2D(gl.TEXTURE_2D,8,gl.RGBA8,128,128);
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+   return tex
+  });
+  function illuminate(b,light){
+    const {width:w=1366,height:h=768,depth:d=b.p,fields,blend=0}=light;
+    if(fields && fields[0]===previous[1] && previous[0]!==previous[1]){
+     maps.reverse();previous.reverse();
+     gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,maps[1]);
+     gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,maps[0]);
     }
-    gl.uniformMatrix3fv(pose,false,m);gl.uniform1f(depth,b.p);
-   }
-   if(moved||light!==lastLight){
-    illuminate(b,light);lastLight=light;
-    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.drawElements(gl.TRIANGLES,counts[1],gl.UNSIGNED_SHORT,0);
-    ctx.clearRect(0,0,cache.width,cache.height);ctx.drawImage(canvas,0,0);last=t;lastSlope=b.slope
-   }
-   return {image:cache,low:low/.12,contact}
- }}
+    for(let i=0;i<2;i++){
+     const pixels=fields?.[i]||flat;
+     if(previous[i]===pixels)continue;
+     gl.activeTexture(gl.TEXTURE2+i);
+     gl.bindTexture(gl.TEXTURE_2D,maps[i]);
+     gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,128,128,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+     gl.generateMipmap(gl.TEXTURE_2D);previous[i]=pixels
+    }
+    const aspect=w/h,u=Math.min(1,aspect/1.5),v=Math.min(1,1.5/aspect);
+    const y=(light.screenY??(light.offset==null?b.y-scrollY:b.y-document.documentElement.scrollHeight+h))-b.size*(low/.12+b.lift);
+    gl.uniform4f(uniforms.windowUV,(b.x/w-.5)*u+.5,(y/h-.5)*v+.5+.46*d,b.size*u/(w*.12),-b.size*v/(h*.12));
+    const [x0,y0,z0,l,r]=anchorAt(aspect);
+    gl.uniform4f(uniforms.anchor,x0,y0,z0,l);
+    gl.uniform1f(uniforms.range,3.5+(r-3.5)*b.p);
+    gl.uniform1f(uniforms.blend,blend);
+    gl.uniform1f(uniforms.lateral,.12*(b.x-.51*w)/b.size);
+    gl.uniform1f(uniforms.grade,b.slope);
+    gl.uniform1f(uniforms.contactHeight,low+.12*(b.lift+(b.bed-b.y)/b.size));
+    gl.uniform3fv(uniforms.rayTransmission,spectralRay(52*b.p*b.p));
+  }
+  const cache=offscreen?null:document.createElement('canvas');
+  if(cache)cache.width=cache.height=canvas.width;
+  const ctx=cache?.getContext('2d');
+  let lastLight,last=-1,lastSlope,low=0,contact=0;
+  canvas.addEventListener('webglcontextlost',redraw);
+  return {canvas,draw(b,t,light={}){
+    if(gl.isContextLost())return null;
+    const moved=t!==last||lastSlope!==b.slope;
+    if(moved){
+     const {sin,cos}=Math,X=cos(b.pitch),x=sin(b.pitch),Y=cos(b.yaw),y=sin(b.yaw),Z=cos(b.roll),z=sin(b.roll);
+     // Intrinsic XY, then roll in the image plane. The support uses this same transform.
+     const m=[Y*Z,Y*z,-y,x*y*Z-X*z,x*y*z+X*Z,x*Y,X*y*Z+x*z,X*y*z-x*Z,X*Y];
+     low=0;
+     const A=-m[1]-b.slope*m[0],B=-m[4]-b.slope*m[3],C=-m[7]-b.slope*m[6];
+     for(const box of blocks){
+      const bound=A*(A>0?box.x1:box.x0)+B*(B>0?box.y1:box.y0)+C*(C>0?box.z1:box.z0);
+      if(bound+1e-12<low)continue;
+      for(let i=box.start;i<box.end;i+=11){
+       const a=array[i],c=array[i+1],d=array[i+2],h=-(m[1]*a+m[4]*c+m[7]*d);
+       const right=m[0]*a+m[3]*c+m[6]*d;
+       if(h-right*b.slope>low){low=h-right*b.slope;contact=right/.12}
+      }
+     }
+     gl.uniformMatrix3fv(pose,false,m);gl.uniform1f(depth,b.p);
+    }
+    if(moved||light!==lastLight){
+     illuminate(b,light);lastLight=light;
+     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.drawElements(gl.TRIANGLES,counts[1],gl.UNSIGNED_SHORT,0);
+     if(cache){ctx.clearRect(0,0,cache.width,cache.height);ctx.drawImage(canvas,0,0)}
+     last=t;lastSlope=b.slope
+    }
+    return {image:cache||canvas.transferToImageBitmap(),low:low/.12,contact}
+  }}
+ }
 }
 
 // Ray intersections on the unchanged V15 mesh: aspect, world XYZ, local X, distance.

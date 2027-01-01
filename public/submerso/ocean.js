@@ -174,27 +174,43 @@ function replaceOcean(){
 }
 function remoteFailed(state){
  if(remote!==state)return;
- clearTimeout(state.timeout);state.worker.terminate();remote=null;replaceOcean();
+ state.failed=true;clearTimeout(state.timeout);state.worker.terminate();remote=null;drop?.failed();replaceOcean();
  if(!startGL())useFallback();resize();draw();
 }
-async function startRemote(){
- if(legacy||forceLight||new URLSearchParams(location.search).get('thread')==='main'||!window.Worker||!ocean.transferControlToOffscreen||!window.createImageBitmap)return false;
- let state,transferred=false;
+// Boot the worker while the plate and palette decode. It owns both contexts.
+function prepareRemote(){
+ if(legacy||forceLight||new URLSearchParams(location.search).get('thread')==='main'||!window.Worker||!ocean.transferControlToOffscreen||!window.createImageBitmap)return null;
+ try{
+  const worker=new Worker(new URL('./surface-worker.js?v=89',import.meta.url),{type:'module'});
+  const state={worker,busy:true,fields:null,blend:0,last:0,timeout:null};
+  worker.onerror=()=>{state.failed=true;if(remote===state)remoteFailed(state)};
+  worker.onmessage=({data})=>{
+   if(data.type==='ivory-failed')drop?.failed();
+   else if(data.type==='ivory-loaded')drop?.loaded();
+   else if(data.type==='ivory-ready')drop.receive(data.stone)
+  };
+  return state
+ }catch{return null}
+}
+async function startRemote(state){
+ if(!state||state.failed)return false;
+ let transferred=false;
  try{
   const bitmap=await createImageBitmap(palette);
-  const w=new Worker(new URL('./surface-worker.js?v=76',import.meta.url),{type:'module'});
-  state={worker:w,busy:true,fields:null,blend:0,last:0,timeout:null};
+  const w=state.worker,stoneMessage=w.onmessage;
+  if(state.failed){bitmap.close();return false}
   const canvas=ocean.transferControlToOffscreen();transferred=true;remote=state;ocean.hidden=true;
   fallback.hidden=true;
-  w.onerror=()=>remoteFailed(state);
   w.onmessage=({data})=>{
-   if(remote!==state)return;
+   if(remote!==state){data.stone?.image.close();return}
+   if(data.type?.startsWith('ivory-')){stoneMessage({data});return}
    clearTimeout(state.timeout);
    if(data.type==='failed'){remoteFailed(state);return}
    if(data.type==='ready'){state.busy=false;draw();return}
    if(data.type!=='rendered')return;
    state.busy=false;if(data.fields)state.fields=data.fields;
-   state.blend=data.blend;
+   state.blend=data.blend;state.step=data.step;
+   if(data.stone)drop?.receive(data.stone);
    slowFrames=performance.now()-state.last>40?slowFrames+1:Math.max(0,slowFrames-2);
    ocean.hidden=false;
    document.documentElement.dataset.oceanEngine='ruby-gpu';
@@ -247,12 +263,12 @@ function renderWater(){
  const nextDeep=!legacy&&(deepWater?depth>.62:depth>.72);
  if(nextDeep!==deepWater){deepWater=nextDeep;waterPixels();}
  const view=viewState(),cursor=experiment&&wakeActive?{W:wake.W,H:wake.H,tex:wake.tex}:null;
+ if(remote?.busy)return;
  const wakeField=drop?drop.field(wake,cursor,width,height):cursor;
  if(remote){
-  if(remote.busy)return;
   remote.busy=true;remote.last=performance.now();
   const seabed=!!$('wreck')&&document.documentElement.scrollHeight-height-scrollY<height*(seabedPreload(width)+.3);
-  remote.worker.postMessage({type:'render',...view,pixelWidth,pixelHeight,wakeField,seabed:seabed||drop?.needsLight()});
+  remote.worker.postMessage({type:'render',...view,pixelWidth,pixelHeight,wakeField,seabed:seabed||drop?.needsLight(),...drop?.packet(wake)});
   const state=remote;state.timeout=setTimeout(()=>remoteFailed(state),5000);
   return;
  }
@@ -378,7 +394,7 @@ function draw(dt=0){
  if(experiment&&wake){wakeActive=wake.step(dt);refractContent(wakeActive?wake:null,width,height,depth);}
  if(gpu&&!legacy)updateField();
  const fields=remote?remote.fields:gpu&&!legacy&&fieldFrames.every(Boolean)?[fieldFrames[step%2],fieldFrames[1-step%2]]:null;
- const light={...viewState(),fields,blend:remote?remote.blend:time*fps-step};
+ const light={...viewState(),fields,step:remote?.step,blend:remote?remote.blend:time*fps-step};
  const lighting=drawSeabed({...light,wakeField:experiment&&wakeActive?{W:wake.W,H:wake.H,tex:wake.tex}:null});
  drop?.update(width,height,lighting||light);
  renderWater();
@@ -415,6 +431,22 @@ addEventListener('pointerdown',e=>{
 },{passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(frame);frame=0;}else if(!frame){last=performance.now();frame=requestAnimationFrame(tick);}});
 async function init(){
+ const home=!legacy&&document.body.classList.contains('seabed-home');
+ // Fetch alongside the water, without putting the model on its critical path.
+ const state=prepareRemote();
+ const dropModule=home&&import('./bottom/drop.js?v=89');
+ const assets=home&&state&&!paused&&window.OffscreenCanvas&&OffscreenCanvas.prototype.transferToImageBitmap
+   ?Promise.all(['orbita.bin','marfim.jpg','mineral.jpg'].map(async file=>{
+     const r=await fetch(new URL('./bottom/'+file,import.meta.url));
+     if(!r.ok)throw Error('Ivory');
+     return r.blob()
+   })).catch(()=>null):null;
+ if(assets){
+  state.worker.postMessage({type:'prepare',width:innerWidth});
+  dropModule.then(({createDrop})=>{
+   drop=createDrop(redrawPaused,false,state.failed?null:state.worker,assets)
+  })
+ }
  try {
   if(legacy)await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=reject;image.src='water.webp';});
   else {
@@ -428,13 +460,14 @@ async function init(){
    }
   }
   time=0;depth=readDepth();
-  if(forceLight||!(await startRemote())&&!startGL())useFallback();
+  if(forceLight||!(await startRemote(state))&&!startGL())useFallback();
   ready=true;
  } catch(err){console.warn(err.message);ready=true;useFallback();}
  resize();last=performance.now();
- if(!legacy&&document.body.classList.contains('seabed-home')){
-  import('./bottom/drop.js').then(({createDrop})=>{
-   drop=createDrop(redrawPaused,forceLight||(!remote&&!gpu))
+ if(state&&!remote){state.failed=true;state.worker.terminate();drop?.failed()}
+ if(home&&!assets){
+  dropModule.then(({createDrop})=>{
+   drop=createDrop(redrawPaused,forceLight||(!remote&&!gpu),remote?.worker,assets)
   })
  }
 }

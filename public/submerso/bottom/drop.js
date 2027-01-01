@@ -1,21 +1,9 @@
 import {projectFall,impact,settled,end,smooth} from './descent.js';
-import {ivory} from './ivory.js';
+import {current,wakeOfStone} from './flow.js';
 import {drawLenses} from '../bubbles.js?v=75';
 
 const {sin,cos,exp}=Math;
 
-const eddies=Array.from({length:6},(_,i)=>({side:i%2?1:-1,lag:.19+i*.31}));
-function current(x,y,age){
- let u=.34*x*exp(-2.3*(x*x+y*y)),v=.21*exp(-3*(x*x+y*y));
- if(y>=0)return [u,v];
- for(const e of eddies){
-  const dx=x-e.side*(.39+.11*e.lag+.08*sin(age*2-e.lag));
-  const dy=y+e.lag+.08*cos(age-e.lag*3);
-  const k=smooth(0,.24,-y)*e.side*.7*exp(-.91*e.lag-(dx*dx+dy*dy)*5);
-  u-=dy*k;v+=dx*k
- }
- return [u,v]
-}
 function shadow(ctx,x,y,w,h,a){
  ctx.save();ctx.translate(x,y);ctx.scale(w,h);
  const g=ctx.createRadialGradient(0,0,0,0,0,1);
@@ -39,32 +27,65 @@ function silt(ctx,x,y,size,t){
  ctx.restore()
 }
 
-export function createDrop(redraw,lite){
- let mesh,lastFrame,atlas,tex,active,clock=0,start,hiddenAt,timer;
+export function createDrop(redraw,lite,worker,assets){
+ let mesh,lastFrame,atlas,active,clock=0,start,hiddenAt,timer;
+ let remote=false,requested,request,local=false;
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
  const poster=new Image();
  // The first complete renderer owns this take. No mid-fall upgrade.
  function prepareAtlas(){
   if(poster.src)return;
   poster.onload=()=>{
-   if(mesh||atlas)return;
+   if(mesh||atlas||remote&&lastFrame)return;
+   remote=false;request=null;
    const c=document.createElement('canvas');c.width=c.height=224;
-   atlas=c.getContext('2d');lastFrame=null;redraw()
+   atlas=c.getContext('2d');lastFrame?.image.close?.();lastFrame=null;redraw()
   };
   poster.src=new URL('mineral.webp',import.meta.url)
  }
  function lost(){
-  mesh=null;prepareAtlas();
+  remote=false;mesh=null;request=null;prepareAtlas();
   if(poster.complete&&poster.naturalWidth&&!atlas)poster.onload()
  }
- if(lite||motion.matches)prepareAtlas();
- else {
-  timer=setTimeout(prepareAtlas,2500);
-  ivory(lost).then(m=>{
+ // Use the original main-thread renderer where OffscreenCanvas isn't usable.
+ function localMesh(){
+  remote=false;request=null;
+  if(local||atlas)return;
+  local=true;
+  import('./ivory.js?v=89').then(({ivory})=>ivory(lost)).then(m=>{
    clearTimeout(timer);
    if(atlas||m.canvas.getContext('webgl2').isContextLost()){prepareAtlas();return}
    mesh=m;redraw()
   }).catch(()=>{clearTimeout(timer);prepareAtlas()})
+ }
+ function loaded(){
+  // The model has arrived. Allow the GPU the same watchdog as the surface.
+  if(!remote||lastFrame)return;
+  clearTimeout(timer);
+  timer=setTimeout(prepareAtlas,5000)
+ }
+ function receive(frame){
+  if(!remote||atlas){frame.image.close();return}
+  clearTimeout(timer);
+  lastFrame?.image.close?.();
+  lastFrame=frame;
+  redraw()
+ }
+ function failed(){
+  if(!remote)return;
+  if(lastFrame)lost();else localMesh()
+ }
+ if(lite||motion.matches)prepareAtlas();
+ else {
+  timer=setTimeout(prepareAtlas,worker?5000:2500);
+  if(worker&&typeof OffscreenCanvas==='function'&&OffscreenCanvas.prototype.transferToImageBitmap){
+   remote=true;
+   Promise.resolve(assets).then(files=>{
+    if(!remote)return;
+    if(!files){localMesh();return}
+    worker.postMessage({type:'ivory',files,width:innerWidth,height:innerHeight,length:document.documentElement.scrollHeight})
+   }).catch(failed)
+  }else localMesh()
  }
  document.addEventListener('visibilitychange',()=>{
   if(document.hidden)hiddenAt=performance.now();
@@ -75,7 +96,7 @@ export function createDrop(redraw,lite){
  });
  motion.addEventListener('change',()=>{if(motion.matches)clock=end;redraw()});
  function update(w,h,light){
-  active=null;
+  active=null;request=null;
   if(document.hidden||(!mesh&&!atlas&&!lastFrame))return;
   const now=performance.now();
   // Prime the first offscreen pose before timing the visible descent.
@@ -87,7 +108,15 @@ export function createDrop(redraw,lite){
    if(mesh)lastFrame=mesh.draw(b,t,light);
    start=performance.now()
   }
-  if(y < -size || y>h+size*3)return;
+  const visible=y>=-size&&y<=h+size*3;
+  if(remote&&!atlas&&(visible||t===settled&&lastFrame.t!==settled)){
+   // A frozen frame of the bed also freezes its lighting. Never queue poses.
+   if(t!==settled||t!==lastFrame.t||visible&&requested!==light&&!motion.matches){
+    const screenY=light.offset==null?y:b.y-document.documentElement.scrollHeight+h;
+    request={b,t,light,screenY}
+   }
+  }
+  if(!visible)return;
   if(mesh)lastFrame=mesh.draw(b,t,light)??lastFrame;
   const image=lastFrame;
   if(!image&&!atlas)return;
@@ -105,21 +134,20 @@ export function createDrop(redraw,lite){
   return point
  }
  function field(wake,cursor,width,height){
-  if(!active||!active.force||!mesh||!wake||active.p>.58)return cursor;
-  const {x,y,t,size,force}=active,{W,H}=wake;
-  if(!tex||tex.length!==wake.tex.length)tex=new Uint8Array(wake.tex.length);
-  if(cursor){
-   tex.set(cursor.tex);
-   for(let i=3;i<tex.length;i+=4)tex[i]=128;
-  }else tex.fill(128);
-  const k=(1-smooth(.42,.58,active.p))*force*Math.min(160,85000/Math.min(width,height));
-  for(let j=Math.max(0,Math.floor((y-3*size)*H/height));j<Math.min(H,(y+size)*H/height);j++)
-   for(let i=Math.max(0,Math.floor((x-1.7*size)*W/width));i<Math.min(W,(x+1.7*size)*W/width);i++){
-     const [u,v]=current(((i+.5)*width/W-x)/size,((j+.5)*height/H-y)/size,t),p=(j*W+i)*4;
-     // B/A carry refraction only. Cursor R/G remain untouched.
-     tex[p+2]=128-Math.round(k*u);tex[p+3]=128-Math.round(k*v)
-   }
-  return {W,H,tex}
+  return mesh?wakeOfStone(active,wake,cursor,width,height):cursor
+ }
+ function packet(wake){
+  const m={};
+  if(request){
+   const {b,t,light,screenY}=request;
+   m.pose={b,t,screenY,depth:light.depth,blend:light.blend,step:light.step,bed:light.offset!=null};
+   requested=light
+  }
+  if(remote&&active&&active.force&&active.p<=.58&&wake){
+   const {x,y,t,size,force,p}=active;
+   m.trail={x,y,t,size,force,p,W:wake.W,H:wake.H}
+  }
+  return m
  }
  function paint(ctx,view,surface){
   if(!active)return;
@@ -138,12 +166,14 @@ export function createDrop(redraw,lite){
     if(age<=0||age>2.25)continue;
     const phase=i*7.69+age*3;
     const a=projectFall(birth,view.width,view.height,document.documentElement.scrollHeight);
+    const bubbleY=a.y-scrollY-size*(.64+age*(.26+.045*cos(i)));
+    if(bubbleY < -size*.12 || bubbleY>view.height+size*.12)continue;
     air.push({x:a.x+size*(.39*sin(i*13.4)+.068*sin(phase)+age*.046),
-     y:a.y-scrollY-size*(.64+age*(.26+.045*cos(i))),tilt:.19*sin(phase),
+     y:bubbleY,tilt:.19*sin(phase),
      phase,r:size*(.016+.019*(.5+.5*sin(i*8.3))),flat:.93+.057*cos(phase),
      alpha:.96*smooth(0,.17,age)*(1-smooth(.77,2.25,age)),distance:i})
    }
-   drawLenses(ctx,air,view,surface)
+   if(air.length)drawLenses(ctx,air,view,surface)
   }
   if(image===poster){
    // The lightweight atlas contains real views of the same mesh.
@@ -161,5 +191,5 @@ export function createDrop(redraw,lite){
   silt(ctx,x,ground,size,clock-impact);
   ctx.restore()
  }
- return {update,displace,field,paint,needsLight:()=>!!(active&&mesh)}
+ return {update,displace,field,paint,packet,failed,loaded,receive,needsLight:()=>!!(active&&mesh)}
 }
