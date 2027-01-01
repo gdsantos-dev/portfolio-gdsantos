@@ -6,7 +6,7 @@ varying vec2 st;
 varying float margin;
 void main(){
  st=uv;
- margin=smoothstep(.736,.96,length(position.xz));
+ margin=smoothstep(.59,.94,length(position.xz));
  vec3 n=normal;
  vec4 p=vec4(position,1.);
  #ifdef USE_INSTANCING
@@ -60,7 +60,7 @@ void main(){
  #ifdef STONE
  vec2 coord=st;
  #else
- vec2 coord=P.xz*.69;
+ vec2 coord=P.xz*.93;
  float drift=texture2D(pigment,P.xz*.068).r;
  coord+=vec2(drift*.08,.11*sin(P.x*.77+P.z*.34));
  #endif
@@ -75,49 +75,59 @@ void main(){
  #ifndef STONE
  vec2 fineUV=mat2(.8,-.6,.6,.8)*coord*2.73;
  vec3 grit=texture2D(pigment,fineUV).rgb;
- float depositMix=smoothstep(.18,.6,drift+.15*sin(P.z*.8+P.x*.29));
- float band=L.z*20.9-6.21*L.x+2.18*sin(.88*L.x+.49*L.z)+drift*.94;
- float ripple=sin(band)+.32*sin(2.*band+.3);
- float sand=(.71+.29*cos(.63*L.x+.98*L.z))*(1.-smoothstep(.24,.71,drift));
- float vary=smoothstep(.17,.76,grit.r+.14*drift);
- detail.xy=detail.xy*(.068+.18*depositMix)+.122*(texture2D(relief,fineUV).xy*2.-1.);
- detail.xy+=vec2(.235,.457)*ripple*sand;
- albedo=mix(vec3(.347,.346,.343),albedo,.068+.107*depositMix)*(.88+.266*grit.r)*(.973+.24*sand*ripple);
- // Fine sediment fills the trough. Larger grains remain on its scoured margins.
- float basin=smoothstep(.28,.72,drift+.21*sin(.57*L.x-.24*L.z)+.079*grit.r);
- albedo*=mix(vec3(.88,.88,.86),vec3(1.19,1.22,1.23),basin)*(.81+.31*vary);
- detail.xy*=1.11-.55*basin;
+ // Sorted silt lies on the lee side. Let coarser grains break up its edge.
+ float sand=length(st);
+ float crest=st.x*(1.+.56*st.y);
+ float lee=st.y+.56*(st.y*st.y-st.x*st.x);
+ float sorting=texture2D(pigment,vec2(.21*L.x+.17*drift,.41*L.z+.17*grit.r)).r;
+ float gravel=smoothstep(.31,.72,sorting+.13*(grit.r-.5)-.17*crest);
+ float depositMix=smoothstep(.10,.67,.42+.106*crest+.16*(drift-grit.r)+.22*sand-.14*gravel);
+ float fines=depositMix*(.48+.52*sand);
+ detail.xy=detail.xy*(.18-.115*fines+.173*gravel)+.116*(texture2D(relief,fineUV).xy*2.-1.);
+ detail.z=1.;
+ detail.xy-=vec2(.024,.079)*lee;
+ albedo=mix(vec3(.308,.29,.283),albedo,.22-.17*fines)*(.83+.42*grit.r);
+ albedo*=mix(vec3(.84,.84,.83),vec3(1.31,1.34,1.39),fines)*(1.+.21*crest-.158*lee)*(1.066-.186*gravel);
+ float lag=smoothstep(.45,.87,gravel-.37*crest+.138*lee);
+ albedo+=vec3(.24,.21,.174)*lag*smoothstep(.52,.77,grit.r+.18*(1.-grit.g));
+ material.r=mix(material.r,.95,fines);
+ material.g=.88-.14*lag;
  #endif
  vec3 normal=normalDetail(n,coord,detail);
  #ifdef STONE
- // R and G encode surface gradients, B the cavities between mineral plates.
+ // Map bedding in world space. The normal and the fracture mask share a footprint.
  vec3 weights=n*n;weights*=weights;weights/=dot(weights,vec3(1.));
- vec3 s=P*.34;
- s.y+=.221*s.x+.071*s.z;
- vec3 aX=texture2D(grainMap,s.zy).rgb;
- vec3 aY=texture2D(grainMap,s.xz).rgb;
- vec3 aZ=texture2D(grainMap,s.xy).rgb;
- vec3 joint=vec3(aX.b,aY.b,aZ.b);
- float mineral=dot(joint,weights);
- vec3 bump=(vec3(0.,aX.g,aX.r)-vec3(0.,.5,.5))*weights.x
-          +(vec3(aY.r,0.,aY.g)-vec3(.5,0.,.5))*weights.y
-          +(vec3(aZ.r,aZ.g,0.)-vec3(.5,.5,0.))*weights.z;
- // Broken mineral grains along the bedding, finer than the joint network.
- vec2 grainUV=vec2(s.x-.62*s.z,s.y+.48*s.z)*3.26;
- float chips=texture2D(grainMap,grainUV).b;
- mineral+=.31*(chips-.57);
- float dust=smoothstep(.44,.94,n.y)*smoothstep(.34,.68,mineral);
- float crevice=1.-smoothstep(.22,.56,mineral);
- float feldspar=smoothstep(.40,.79,mineral+.29*(albedo.r-.29));
- float mantle=dust*(.69+.23*sin(4.7*s.x+3.1*s.z));
- vec3 matrixColor=mix(vec3(.23,.254,.29),vec3(.45,.422,.389),feldspar);
- albedo=mix(albedo,matrixColor,.30+.55*margin)*clamp(.61+.62*chips,.61,1.13);
- albedo*=mix(vec3(.73,.75,.78),vec3(1.15,1.145,1.1),feldspar);
- material.r*=1.-.67*crevice;
- material.g=clamp(material.g+.2*crevice+.17*mantle+.09-.18*feldspar,.51,.96);
- normal=normalize(mix(normal,n,.58*margin)+2.17*(bump-n*dot(bump,n)));
- albedo=mix(albedo,vec3(.34,.322,.304),.45*mantle);
- normal=normalize(mix(normal,n,.17*mantle));
+ vec3 s=P*vec3(.425,.463,.411);
+ s.y+=.102*s.x-.041*s.z;
+ vec3 x=texture2D(grainMap,s.zy,-.64).rgb;
+ vec3 y=texture2D(grainMap,s.xz,-.64).rgb;
+ vec3 z=texture2D(grainMap,s.xy,-.64).rgb;
+ float plate=dot(vec3(x.b,y.b,z.b),weights);
+ vec3 bump=vec3(0.,x.g-.5,x.r-.5)*weights.x
+          +vec3(y.r-.5,0.,y.g-.5)*weights.y
+          +vec3(z.r-.5,z.g-.5,0.)*weights.z;
+ // Reuse the same axes, with a different offset and scale on each face.
+ vec3 f=s*vec3(2.25,2.86,2.17)+vec3(.16,.57,.31);
+ vec3 fineX=texture2D(grainMap,f.zy,-.56).rgb;
+ vec3 fineY=texture2D(grainMap,f.xz,-.56).rgb;
+ vec3 fineZ=texture2D(grainMap,f.xy,-.56).rgb;
+ float chips=dot(vec3(fineX.b,fineY.b,fineZ.b),weights);
+ vec3 grit=vec3(0.,fineX.g-.5,fineX.r-.5)*weights.x
+          +vec3(fineY.r-.5,0.,fineY.g-.5)*weights.y
+          +vec3(fineZ.r-.5,fineZ.g-.5,0.)*weights.z;
+ float vein=plate+.44*(chips-.56);
+ float crack=1.-smoothstep(.26,.512,vein);
+ float fleck=smoothstep(.62,.82,vein);
+ float mantle=smoothstep(.46,.95,n.y)*(.34+.52*chips);
+ vec3 rock=mix(vec3(.222,.241,.26),vec3(.411,.397,.371),smoothstep(.37,.73,plate));
+ albedo=mix(albedo,rock,.51+.46*margin)*clamp(1.+1.25*(chips-.56)+.23*fleck,.57,1.45);
+ albedo=mix(albedo,vec3(.37,.339,.318),.29*mantle);
+ material.r*=1.-.68*crack;
+ material.g=clamp(material.g+.14*crack+.15*mantle+.03-.13*fleck,.69,.98);
+ // Apply the bedding slope to the gradients before tangent projection.
+ vec3 gradient=(bump*3.26+grit*1.34)*(1.-.38*mantle);
+ gradient.xz+=gradient.y*vec2(.102,-.041);
+ normal=normalize(mix(normal,n,.29+.61*margin)+gradient-n*dot(gradient,n));
  #endif
  float cavity=0.;
  for(int i=0;i<4;i++){
@@ -128,12 +138,17 @@ void main(){
     cavity+=max(smoothstep(.026,.14,nearH),.78*smoothstep(.083,.41,farH));
  }
  cavity*=1.5;
- float ao=exp(-.246*cavity)*(.23+.77*material.r);
- #ifndef STONE
+ // A thin deposit settles in upward-facing pockets, away from exposed faces.
+ #ifdef STONE
+ float fill=smoothstep(.47,3.45,cavity)*smoothstep(.07,.78,n.y)*(.43+.54*chips);
+ albedo=mix(albedo,vec3(.339,.322,.309)*(.74+.43*chips),fill);
+ normal=normalize(mix(normal,n,.62*fill));
+ #else
  // A high adjacent lip shelters small drift pockets. Avoid a continuous edge outline.
- float exposure=smoothstep(.09,1.89,cavity);
- albedo=mix(albedo,vec3(.274,.254,.224),exposure*(.11+.48*depositMix));
+ float exposure=smoothstep(.08,1.66,cavity);
+ albedo=mix(albedo,vec3(.357,.347,.332)*(.58+1.12*grit.r),exposure*(.32+.51*depositMix));
  #endif
+ float ao=exp(-.293*cavity)*(.23+.77*material.r);
  vec3 l=normalize(sun+vec3(-.071,-.36,-.61));
  // The same incoming direction as the key, in the rotated relief frame.
  vec2 ray=(l*mat3(modelMatrix)).xz/l.y;
@@ -156,7 +171,7 @@ void main(){
  float aperture=.49+.58*smoothstep(-.66,.75,sin(pathAlong*.67+.3*sin(P.z)));
  // A wide, filtered return illuminates the ridge opposite the wreck.
  float bank=exp(-.085*pow(abs(L.x+8.47),2.))+.56*exp(-.49*pow(abs(L.x+2.43),2.));
- float beam=irradiance()*shelter*mix(aperture+.39*bank,1.,neutral);
+ float beam=irradiance()*shelter*mix(aperture+.92*bank,1.,neutral);
  float sky=.28+.72*max(normal.y,0.);
  #ifdef STONE
  // Attenuate glints on the fine silt coating and let ridges catch diffuse light.
@@ -165,12 +180,12 @@ void main(){
  #endif
  vec3 base=pow(max(albedo,vec3(.002)),vec3(2.2));
  #ifdef STONE
- base=mix(base,vec3(dot(base,vec3(.28,.57,.15))),.47)*2.15;
+ base=mix(base,vec3(dot(base,vec3(.28,.57,.15))),.47)*2.02;
  #else
  base=mix(base,vec3(dot(base,vec3(.29,.57,.14))),.86)*.487;
  #endif
  vec3 direct=mix(vec3(1.66,1.135,1.046),vec3(2.8,2.8,2.8),neutral);
- vec3 ambient=mix(vec3(.165,.106,.141),vec3(.47,.5,.54),neutral);
+ vec3 ambient=mix(vec3(.181,.127,.158),vec3(.47,.5,.54),neutral);
  float horizon=max(0.,1.-abs(dot(n,v)));
  vec3 bounce=(1.-neutral)*(vec3(.093,.037,.042)*sky*horizon+bank*vec3(.51,.362,.334)*sky);
  vec3 transport=(base*(key*direct*beam+ambient*sky+bounce)+key*spec*direct*beam)*ao;
@@ -188,7 +203,7 @@ export async function material(host,stone,shared){
  const loader=new T.TextureLoader();
  // Preserve the floor material API and its disposal contract.
  const names=stone
-   ?['stone-base.jpg?v=0a81149dd469','stone-surface.jpg?v=700e77a10afe','joints.jpg?v=5a07a272122b']
+   ?['stone-base.jpg?v=0a81149dd469','stone-surface.jpg?v=700e77a10afe','joints.jpg?v=e0373d63d36c']
    :['silt-base.jpg?v=873f38474498','silt-surface.jpg?v=7f2fab41f8d6'];
  const [pigment,relief,grainMap=relief]=await Promise.all(names.map(async(name,i)=>{
    const tex=await loader.loadAsync(new URL(name,import.meta.url).href);

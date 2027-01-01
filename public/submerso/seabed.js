@@ -23,7 +23,15 @@ export function createSeabedLayer(){
  let engine,pending=false,failed=false,view,lastDraw=-Infinity,lastUpdate=0,drew=false,interval=32,fast=0,lastWidth=0,lastHeight=0,lastPresent=-Infinity,hadWake=false;
  function showPoster(){drew=false;hadWake=false;canvas.hidden=true;poster.classList.remove('seabed-live')}
  function fallback(){document.documentElement.dataset.seabedThread='poster';failed=true;showPoster()}
- function begin(){
+ // Start on a jump without waiting for the next pair of wave fields.
+ // The first draw still requires valid fields. No work for Canvas 2D.
+ function onScroll(){
+  if(view&&document.documentElement.dataset.oceanEngine==='ruby-gpu'&&
+     document.documentElement.scrollHeight-scrollY<2*view.height)begin(true);
+ }
+ addEventListener('scroll',onScroll,{passive:true});
+ function begin(visible){
+  removeEventListener('scroll',onScroll);
   pending=true;
   const start=()=>{
    const lite=innerWidth<700;
@@ -32,16 +40,22 @@ export function createSeabedLayer(){
     engine=await createSeabed(canvas,lite,prepared,view.width/view.height);
     document.documentElement.dataset.seabedThread='cached';
     canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();engine?.dispose();engine=null;fallback()},{once:true});
-    if(view?.fields){engine.render({...view,offset:seabedOffset(scrollY,document.documentElement.scrollHeight-view.height)});lastDraw=performance.now();}
+    // update renders the first frame exactly once before revealing the canvas.
     update(view);
    }).catch(fallback);
   };
-  if('requestIdleCallback' in window)requestIdleCallback(start,{timeout:750});else setTimeout(start,0);
+  // A direct jump already needs the relief. Only defer speculative preparation.
+  if(visible)start();
+  else if('requestIdleCallback' in window)requestIdleCallback(start,{timeout:180});
+  else setTimeout(start,0);
  }
  function update(v){
   view=v;
   const extent=Math.max(0,document.documentElement.scrollHeight-v.height),offset=seabedOffset(scrollY,extent);
-  if(v.fields&&!pending&&!failed&&offset<v.height*seabedPreload(v.width))begin();
+  if(!pending&&!failed&&offset<v.height*seabedPreload(v.width)){
+   if(v.fields)begin(offset<v.height);
+   else if(offset<v.height)onScroll();
+  }
   if(offset>=v.height||!engine||failed||!v.fields){showPoster();return;}
   // Render the current view before revealing it; fade the poster only once ready.
   const now=performance.now();

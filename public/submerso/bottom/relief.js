@@ -16,8 +16,19 @@ async function loadShelves(){
    const g=new T.BufferGeometry();
    const p=new Float32Array(new Int16Array(buf,offset,n*3));
    for(let j=0;j<p.length;j++)p[j]/=12000;
+   const normals=new Int16Array(buf,offset+6*n,3*n);
+   // Roll the cut perimeter under the silt. Transform the scan normals by
+   // the inverse transpose of the same vertical displacement.
+   for(let j=0;j<p.length;j+=3){
+     const x=p[j],z=p[j+2],edge=x*x+z*z-.524;
+     if(edge<=0)continue;
+     p[j+1]-=.84*edge*edge;
+     const ny=normals[j+1],nx=normals[j]+3.36*x*edge*ny,nz=normals[j+2]+3.36*z*edge*ny;
+     const k=32767/Math.max(1,Math.sqrt(nx*nx+ny*ny+nz*nz));
+     normals[j]=nx*k;normals[j+1]=ny*k;normals[j+2]=nz*k
+   }
    g.setAttribute('position',new T.BufferAttribute(p,3));
-   g.setAttribute('normal',new T.BufferAttribute(new Int16Array(buf,offset+6*n,3*n),3,true));
+   g.setAttribute('normal',new T.BufferAttribute(normals,3,true));
    g.setAttribute('uv',new T.BufferAttribute(new Uint16Array(buf,offset+12*n,n*2),2,true));
    g.setIndex(new T.BufferAttribute(new Uint16Array(buf,offset+16*n,m),1));
    parts.push(g);offset+=16*n+2*(m+m%2)
@@ -39,33 +50,44 @@ export function buildRelief(group,meshes,materials,camera,lite){
  const tall=aspect<.85;
  const distanceScale=tall?1.15:1;
  const rng=random(6619),transforms=new Map(),obj=new T.Object3D();
- const y=(x,d)=>{
-    const center=mid(d)+(tall?.34:.96)*Math.sin(.42*d-3.48);
-    const cross=(x-center)/(radius(d)+.1);
-    const rift=Math.min(1.2,cross*cross);
-    const s=fb(.22*x+.13*d,.145*d);
-    const drift=fb(x*.11+.33,d*.27);
-    // Gently asymmetric bedforms emerge only in the sheltered reach.
-    const phase=d*7.24+x*1.73+1.18*drift+1.27*Math.sin(.74*x-.44*d);
-    const ridges=.069*(Math.sin(phase)+.25*Math.sin(2*phase+.7))*
-      (.61+.39*noise(x*.63,d*.31))*Math.exp(-1.9*rift);
-    const bar=.175*Math.exp(-Math.pow((cross+.22-.16*Math.sin(.61*d))*6,2));
-    const chute=.14*Math.exp(-Math.pow((cross-.13+.12*drift)*5,2));
-    const toe=Math.max(0,Math.min(1,(rift-.09)*2.6));
-    return (tall?-.55:-1.06)+(tall?.38:.54)*rift+.14*s+.021*fb(x*1.13,d*.91)
-          +ridges+bar-chute+toe*.088*fb(x*.96+.07*d,d*.86)-.085*Math.max(0,d-14);
- };
- const grid=new T.PlaneGeometry(1,1,lite?96:151,lite?100:135);
- const p=grid.attributes.position;
+ // Keep continuous phase on the mesh. A crest's relief and its grain sorting
+ // must stay together even where the flow splits around the bank.
+ const grid=new T.PlaneGeometry(1,1,lite?96:146,lite?100:134);
+ const {position:p,uv}=grid.attributes;
+ const bell=x=>Math.exp(-x*x);
  for(let i=0;i<p.count;i++){
    const d=4+22*Math.pow(.5+p.getY(i),1.62),x=mid(d)+p.getX(i)*2.56*radius(d);
-   p.setXYZ(i,x,y(x,d),-d)
+   const u=(x-mid(d))/radius(d);
+   const cross=u-(tall?.15:.11)*Math.sin(.68*d-5.9);
+   const rift=Math.min(1.2,cross*cross);
+   const drift=fb(x*.19+.33,d*.33),cut=fb(.8*x-.13*d,.49*d);
+   // Eroded inner bend and a low bar tapering across the main flow.
+   const shelf=bell((cross+.27-.108*drift+.032*cut)*5.1);
+   const chute=bell((cross-.144+.133*drift-.043*cut)*7.1);
+   const apron=Math.min(1,rift*3.6);
+   const s=u*(tall?2.45:5.4);
+   const split=1.36*s-.59*d+drift+.62*cut;
+   const eddy=bell((cross+.075+.051*cut)*8.4)*bell((d-(tall?9.1:10.4))*.46);
+   const phase=9.45*d+2.49*s+2.12*drift+.98*cut+1.51*Math.sin(split)-3.4*eddy;
+   const fan=phase+2.71*s+1.85*d+1.18*cut+1.7*eddy;
+   const mix=.39+.34*Math.sin(1.49*s+.68*d+drift);
+   // Transport the two components, not a wrapped angle, through interpolation.
+   const bars=bell(2.18*(cross+.027+.152*drift));
+   const train=bars*(1-.47*eddy)*Math.min(1,Math.max(0,1.11+.53*cut-.22*drift-.35*chute));
+   const a=train*((1-mix)*Math.sin(phase)+mix*Math.sin(fan));
+   const b=train*((1-mix)*Math.cos(phase)+mix*Math.cos(fan));
+   const ripple=a*(1+.56*b);
+   const height=(tall?-.55:-1.06)+(tall?.33:.51)*rift+.132*drift+
+     (tall?.63:1)*(.165*shelf-.09*chute+.057*ripple+.117*cut*apron+.074*eddy)+
+     (.014+.065*apron)*fb(x*1.43,d*1.86)-.085*Math.max(0,d-14);
+   p.setXYZ(i,x,height,-d);
+   uv.setXY(i,a,b)
  }
- grid.computeVertexNormals();
+ const footprint=new Float32Array(p.count);
  // Sample the same triangles as the visible bed, rather than evaluating
  // the sediment noise again for every transformed rock vertex.
  const {widthSegments:nx,heightSegments:nz}=grid.parameters;
- function bedHeight(x,d){
+ function bedHeight(x,d,rockTop){
    if(d<=4||d>=26)return -Infinity;
    const row=nz*(1-Math.pow((d-4)/22,1/1.62));
    const top=Math.min(nz-1,Math.floor(row)),stride=nx+1;
@@ -74,7 +96,12 @@ export function buildRelief(group,meshes,materials,camera,lite){
    const i=top*stride+Math.floor(col),u=col%1;
    const v=(d+p.getZ(i))/(p.getZ(i)-p.getZ(i+stride));
    const a=p.getY(i),b=p.getY(i+stride),c=p.getY(i+stride+1),e=p.getY(i+1);
-   return u+v<1?a+(b-a)*v+(e-a)*u:c+(b-c)*(1-u)+(e-c)*(1-v)
+   const height=u+v<1?a+(b-a)*v+(e-a)*u:c+(b-c)*(1-u)+(e-c)*(1-v);
+   if(rockTop>height){
+     const j=i+(v>.5?stride:0)+(u>.5?1:0);
+     footprint[j]=Math.max(footprint[j],Math.min(1,(rockTop-height)*5))
+   }
+   return height
  }
  const floor=new T.Mesh(grid,materials.sand);
  group.add(floor);
@@ -83,29 +110,27 @@ export function buildRelief(group,meshes,materials,camera,lite){
    const x=mid(z)+radius(z)*side;
    const width=r*(tall?.39:1);
    if(!transforms.has(id))transforms.set(id,[]);
-   obj.position.set(x,y(x,z)-(tall?.295:.43),-z);
+   obj.position.set(x,bedHeight(x,z)-(tall?.25:.40),-z);
    obj.rotation.set(.03,yaw,tilt,'YXZ');
    obj.scale.set(width,rise*(tall?.525:.91),width*stretch);
    obj.updateMatrix();transforms.get(id).push(obj.matrix.clone())
  }
- // Broad shelves and a scree apron. Leave the ship's stem and centre channel open.
- place(1,-1.12,12.5,5.46,4.87,1.22,.58,-.13);
- place(0,-.61,15.5,4.5,3.7,1.04,.54,.14);
- place(1,1.062,12.82,3.95,2.66,1.08,-2.21,-.113);
- place(0,.765,11.78,2.54,1.96,1.04,.73,-.093);
- place(5,-.53,10.42,2.74,2.37,.89,2.02,-.11);
- place(4,.54,12.59,2.11,1.47,.79,.34,.08);
- place(2,-.79,9.84,3.47,2.52,.97,-.72,.04);
- place(0,.946,10.14,3.42,2.06,.84,-1.34,.084);
- place(5,.97,10.47,2.86,1.84,1.18,.72,-.07);
- place(4,.72,9.21,1.86,1.58,.87,2.7,.089);
- if(!tall)place(3,.814,8.22,1.83,1.94,.91,2.21,-.085);
- place(2,.547,9.89,1.44,1.42,1.09,2.57,.109);
- place(2,-.93,8.11,2.36,2.05,1.07,1.59,-.16);
+ // Broad asymmetric benches. Expose the intact faces and bury the cut ends.
+ place(1,-1.14,13.25,5.13,4.35,1.12,.48,-.14);
+ place(0,-.65,15.53,4.47,3.6,1.02,.54,.106);
+ place(1,1.14,12.77,3.92,2.61,1.08,-2.23,-.112);
+ place(0,.76,11.81,2.66,2.06,1.02,.73,-.09);
+ place(5,-.59,10.74,2.51,2.41,.86,.174,.07);
+ place(2,-.823,9.78,4.03,3.27,.95,-.83,.065);
+ place(4,.565,12.3,2.16,1.52,.84,.37,.048);
+ place(5,.886,10.43,3.33,2.28,.83,.13,.072);
+ place(2,.986,9.11,3.52,2.63,.92,tall?-1.89:-.24,tall?.057:-.082);
+ place(4,.654,9.75,1.87,1.49,.97,1.96,-.052);
+ place(3,-.936,8.09,3.3,2.28,1.17,-1.413,-.068);
  if(tall){
-   place(3,-.91,7.45,2.54,1.91,1.14,-1.14,.12);
-   place(5,.886,6.96,2.45,1.69,.73,2.51,.134)
- }
+   place(5,-1.09,7.78,2.69,1.77,.96,.07,-.091);
+   place(2,1.112,7.09,3.87,2.32,.97,.053,-.103)
+ }else place(3,.96,7.99,2.49,1.81,.84,-2.08,-.081);
  for(const [id,list] of transforms){
     // Share caps between instances. Retain a safety band under the
     // actual bed and beyond the horizontal field for contact shadows.
@@ -113,13 +138,12 @@ export function buildRelief(group,meshes,materials,camera,lite){
     const use=new Uint8Array(points.count),pos=points.array;
     for(const {elements:e} of list){
       for(let j=0;j<points.count;j++){
-        if(use[j])continue;
         const i=j*3,x=pos[i],y=pos[i+1],z=pos[i+2];
         const px=x*e[0]+y*e[4]+z*e[8]+e[12];
         const d=-(x*e[2]+y*e[6]+z*e[10]+e[14]);
         if(Math.abs(px-mid(d))>radius(d)*1.16+1.06)continue;
         const h=x*e[1]+y*e[5]+z*e[9]+e[13];
-        if(h>bedHeight(px,d)-.14)use[j]=1;
+        if(h>bedHeight(px,d,h)-.13)use[j]=1;
       }
     }
     const faces=new Uint16Array(idx.length);
@@ -135,6 +159,24 @@ export function buildRelief(group,meshes,materials,camera,lite){
     const mesh=new T.InstancedMesh(cap,materials.rock,list.length);
     list.forEach((m,i)=>mesh.setMatrixAt(i,m));group.add(mesh)
  }
+ // Mobile sand accumulates behind the actual exposed outcrops. Smooth across
+ // grid cells, then compare the sheltered and the upstream sides of each ridge.
+ const stride=nx+1,temp=new Float32Array(p.count);
+ for(let i=0;i<p.count;i++){
+   const j=i%stride;
+   temp[i]=.5*footprint[i]+.25*(footprint[i-(j?1:0)]+footprint[i+(j<nx?1:0)])
+ }
+ for(let i=stride;i<p.count-stride;i++)footprint[i]=.5*temp[i]+.25*(temp[i-stride]+temp[i+stride]);
+ for(let i=3*stride;i<p.count-3*stride;i++){
+   const j=i%stride;
+   if(!j||j===nx)continue;
+   const lee=footprint[i-2*stride-1],front=footprint[i+2*stride+1];
+   const rise=.086*lee-.062*front+.061*footprint[i];
+   p.setY(i,p.getY(i)+rise*(tall?.68:1));
+   const damp=1-.86*Math.max(lee,front,footprint[i]);
+   uv.setXY(i,uv.getX(i)*damp,uv.getY(i)*damp)
+ }
+ grid.computeVertexNormals();
  // Small clasts retain original scan triangles around three local summits.
  for(const [id,cx,cz] of [[0,.04,-.12],[3,.09,.21],[5,-.18,.18]]){
   const g=meshes[id],a=g.attributes.position;
@@ -151,7 +193,7 @@ export function buildRelief(group,meshes,materials,camera,lite){
   const remap=new Map(),shard=new T.BufferGeometry(),cells=new Map(),faces=[];
   // Keep scan vertices nearest the exposed surface in a 3D lattice.
   // No height resampling and no change to the six large meshes.
-  const cell=lite?14:19;
+  const cell=lite?12:17;
   for(const i of subset){
    if(remap.has(i))continue;
    const key=(Math.round(a.getX(i)*cell)+48)*16384+(Math.round(a.getY(i)*cell)+48)*128+Math.round(a.getZ(i)*cell)+48;
@@ -178,15 +220,15 @@ export function buildRelief(group,meshes,materials,camera,lite){
    q.setXYZ(j,x,q.getY(j)-top+.113-2.6*rim,z)
   }
   shard.computeVertexNormals();
-  const count=lite?36:64;
+  const count=lite?32:66;
   const mesh=new T.InstancedMesh(shard,materials.rock,count);
   mesh.userData.owned=true;
   for(let j=0;j<count;j++){
-    const [side,d0]=[[-.64,11.51],[.53,9.23],[-.32,10.11],[.34,13.1],[-.22,15.4],[.17,9.8],[.73,12.34],[-.53,7.63],[.67,6.64],[-.34,8.63]][j%10];
+    const [side,d0]=[[-.64,11.51],[.53,9.23],[-.32,10.38],[.346,12.4],[-.274,8.66],[.205,9.33],[.73,12.34],[-.53,7.63],[.67,6.64],[-.34,8.63]][j%10];
     const u=rng(-1,1),z=(d0+u*1.49)*distanceScale;
-    const x=mid(z)+radius(z)*(side+rng(-.132,.132)+u*.164);
-    const r=(.126+1.34*rng()**3.02)*(tall?.66:1)*(Math.abs(side)<.33?.69:1);
-    obj.position.set(x,y(x,z)-r*.019,-z);
+    const x=mid(z)+radius(z)*(side+rng(-.093,.093)+u*.079+.061*Math.sin(z*2));
+    const r=(.155+1.33*rng()**3.73)*(tall?.66:1)*(Math.abs(side)<.33?.69:1);
+    obj.position.set(x,bedHeight(x,z)-r*(.019+.026*u),-z);
     obj.scale.set(r,r*rng(.48,1.17),r*rng(.52,1.24));
     obj.rotation.set(rng(-.13,.13),rng(-1.38,1.28)+u*.67,rng(-.173,.173),'YXZ');
     obj.updateMatrix();mesh.setMatrixAt(j,obj.matrix)
