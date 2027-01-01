@@ -17,23 +17,16 @@ export async function createSeabed(canvas,lite=false,prepared=null,aspect=innerW
  const [meshData,bed]=await Promise.all([prepared,createBottom(u,lite,aspect)]);
  const asset=hull(u,lite,meshData);
  scene.add(bed.group,asset.depth,asset.mesh);
- let w=0,h=0,a,b,pose,lastFrame=0,slowFrames=0,fastFrames=0,scale=1,resized=true;
+ let w=0,h=0,a,b,pose,resized=true;
  function frameTexture(tex,data,previous){if(data&&data!==previous){tex.image.data.set(data);tex.needsUpdate=true;return data}return previous}
  return {
   render(view){
    const {width,height,time,depth,fields,blend}=view;
-   const now=performance.now(),interval=now-lastFrame;lastFrame=now;
-   // Keep geometry and textures intact; adjust only the pixel workload on sustained slow frames.
-   if(interval>65&&interval<300){slowFrames++;fastFrames=0;}
-   else if(interval>0&&interval<=45){fastFrames++;slowFrames=Math.max(0,slowFrames-1);}
-   else {slowFrames=fastFrames=0;}
-   if(slowFrames>=10&&scale>.83){scale=.83;slowFrames=0;resized=true;}
-   if(fastFrames>=60&&scale<1){scale=1;fastFrames=0;resized=true;}
    if(w!==width||h!==height){w=width;h=height;
     pose=positionCamera(cam,w/h);bed.place(cam);resized=true;
    }
    if(resized){
-    const ratio=scale*Math.min(devicePixelRatio||1,lite?1.65:1.5,Math.sqrt((lite?850000:1250000)/(w*h)));
+    const ratio=Math.min(devicePixelRatio||1,lite?1.65:1.5,Math.sqrt((lite?850000:1250000)/(w*h)));
     r.setSize(Math.round(w*ratio),Math.round(h*ratio),false);u.resolution.value.set(canvas.width,canvas.height);resized=false;
    }
    u.t.value=time;u.d.value=depth;u.density.value=pose.density;

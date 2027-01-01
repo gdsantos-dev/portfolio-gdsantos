@@ -20,15 +20,15 @@ function prepareAssets(lite){
 export function createSeabedLayer(){
  const canvas=document.querySelector('#wreck'),poster=document.querySelector('#wreck-poster');
  if(!canvas)return ()=>{};
- let engine,pending=false,failed=false,view,lastDraw=-Infinity;
- function showPoster(){canvas.hidden=true;poster.classList.remove('seabed-live')}
+ let engine,pending=false,failed=false,view,lastDraw=-Infinity,lastUpdate=0,drew=false,interval=32,fast=0,lastWidth=0,lastHeight=0;
+ function showPoster(){drew=false;canvas.hidden=true;poster.classList.remove('seabed-live')}
  function fallback(){failed=true;showPoster()}
  function begin(){
   pending=true;
   const start=()=>{
    const lite=innerWidth<700;
    const prepared=prepareAssets(lite);
-   return import('./wreck/scene.js?v=81').then(async ({createSeabed})=>{
+   return import('./wreck/scene.js?v=85').then(async ({createSeabed})=>{
     engine=await createSeabed(canvas,lite,prepared,view.width/view.height);
     canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();engine?.dispose();engine=null;fallback()},{once:true});
     if(view?.fields){engine.render(view);lastDraw=performance.now();}
@@ -44,8 +44,17 @@ export function createSeabedLayer(){
   if(offset>=v.height||!engine||failed||!v.fields){showPoster();return;}
   // Render the current view before revealing it; fade the poster only once ready.
   const now=performance.now();
+  // Preserve the full-resolution scene; yield frame time to the water and cursor when the 3D pass stalls.
+  const gap=now-lastUpdate;lastUpdate=now;
+  if(drew&&gap<1500){
+   if(gap>45){interval=Math.min(1000,Math.max(interval,gap*5));fast=0;}
+   else if(++fast>=12){interval=Math.max(32,interval*.8);fast=0;}
+  }
+  drew=false;
   try{
-   if(canvas.hidden||now-lastDraw>=32){engine.render(v);lastDraw=now;}
+   if(canvas.hidden||lastWidth!==v.width||lastHeight!==v.height||now-lastDraw>=interval){
+    engine.render(v);lastDraw=now;lastWidth=v.width;lastHeight=v.height;drew=true;
+   }
    canvas.hidden=false;poster.classList.add('seabed-live');
   }catch{fallback();}
  }
