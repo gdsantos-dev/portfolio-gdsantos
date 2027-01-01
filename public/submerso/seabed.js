@@ -20,18 +20,19 @@ function prepareAssets(lite){
 export function createSeabedLayer(){
  const canvas=document.querySelector('#wreck'),poster=document.querySelector('#wreck-poster');
  if(!canvas)return ()=>{};
- let engine,pending=false,failed=false,view,lastDraw=-Infinity,lastUpdate=0,drew=false,interval=32,fast=0,lastWidth=0,lastHeight=0;
- function showPoster(){drew=false;canvas.hidden=true;poster.classList.remove('seabed-live')}
- function fallback(){failed=true;showPoster()}
+ let engine,pending=false,failed=false,view,lastDraw=-Infinity,lastUpdate=0,drew=false,interval=32,fast=0,lastWidth=0,lastHeight=0,lastPresent=-Infinity,hadWake=false;
+ function showPoster(){drew=false;hadWake=false;canvas.hidden=true;poster.classList.remove('seabed-live')}
+ function fallback(){document.documentElement.dataset.seabedThread='poster';failed=true;showPoster()}
  function begin(){
   pending=true;
   const start=()=>{
    const lite=innerWidth<700;
    const prepared=prepareAssets(lite);
-   return import('./wreck/scene.js?v=85').then(async ({createSeabed})=>{
+   return import('./wreck/scene.js?v=86').then(async ({createSeabed})=>{
     engine=await createSeabed(canvas,lite,prepared,view.width/view.height);
+    document.documentElement.dataset.seabedThread='cached';
     canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();engine?.dispose();engine=null;fallback()},{once:true});
-    if(view?.fields){engine.render(view);lastDraw=performance.now();}
+    if(view?.fields){engine.render({...view,offset:seabedOffset(scrollY,document.documentElement.scrollHeight-view.height)});lastDraw=performance.now();}
     update(view);
    }).catch(fallback);
   };
@@ -52,8 +53,11 @@ export function createSeabedLayer(){
   }
   drew=false;
   try{
-   if(canvas.hidden||lastWidth!==v.width||lastHeight!==v.height||now-lastDraw>=interval){
-    engine.render(v);lastDraw=now;lastWidth=v.width;lastHeight=v.height;drew=true;
+   const state={...v,offset};
+   if(canvas.hidden||lastWidth!==v.width||lastHeight!==v.height||(v.wakeField&&!hadWake)||now-lastDraw>=Math.max(interval,v.wakeField?160:32)){
+    engine.render(state);lastDraw=now;lastPresent=now;lastWidth=v.width;lastHeight=v.height;drew=true;hadWake=!!v.wakeField;
+   }else if((v.wakeField||hadWake)&&now-lastPresent>=32){
+    engine.present(state);lastPresent=now;hadWake=!!v.wakeField;
    }
    canvas.hidden=false;poster.classList.add('seabed-live');
   }catch{fallback();}

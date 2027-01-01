@@ -6,8 +6,8 @@ import {spectralRay} from './spectral-optics.js';
 import {drawMarineSnow} from './marine-snow.js?v=75';
 import {drawAbyssalPulse} from './pulso-abissal.js?v=82';
 import {createWake} from './cursor-wake.js?v=82';
-import {createContentRefraction} from './content-refraction.js?v=85';
-import {createSeabedLayer,seabedPreload} from './seabed.js?v=85';
+import {createContentRefraction} from './content-refraction.js?v=86';
+import {createSeabedLayer,seabedPreload} from './seabed.js?v=86';
 const $ = id => document.getElementById(id);
 let ocean=$('ocean');
 const fallback=$('fallback'),life=$('life');
@@ -207,6 +207,14 @@ async function startRemote(){
   state?.worker.terminate();remote=null;if(transferred)replaceOcean();return false;
  }
 }
+let deepWater=false;
+function waterPixels(){
+ const pixelBudget=width<700?740000:1720000;
+ const scale=legacy?1:deepWater?Math.min(quality,.64):quality;
+ const waterRatio=legacy?ratio:scale*Math.min(1.5,devicePixelRatio||1,Math.sqrt(pixelBudget/(width*height)));
+ pixelWidth=Math.max(1,Math.round(width*waterRatio));pixelHeight=Math.max(1,Math.round(height*waterRatio));
+ if(gpu)gpu.resize(pixelWidth,pixelHeight);
+}
 function resize(){
  width=innerWidth;height=innerHeight;
  if(!ready)return;
@@ -214,10 +222,7 @@ function resize(){
  ratio=Math.min(devicePixelRatio||1,1.6,Math.sqrt(1800000/(width*height)));
  ratio=Math.max(.7,ratio);
  for(const c of [fallback,life]) {c.width=Math.round(width*ratio);c.height=Math.round(height*ratio);}
- const pixelBudget=width<700?740000:1720000;
- const waterRatio=legacy?ratio:quality*Math.min(1.5,devicePixelRatio||1,Math.sqrt(pixelBudget/(width*height)));
- pixelWidth=Math.max(1,Math.round(width*waterRatio));pixelHeight=Math.max(1,Math.round(height*waterRatio));
- if(gpu)gpu.resize(pixelWidth,pixelHeight);
+ waterPixels();
  ctx.setTransform(ratio,0,0,ratio,0,0);cpu.setTransform(ratio,0,0,ratio,0,0);
  desiredDepth=readDepth();draw();
 }
@@ -238,6 +243,9 @@ function updateField(){
 }
 function renderWater(){
  if(!ready || (!legacy&&!surfaceImage.naturalWidth))return;
+ // Below the illuminated surface the water is diffuse; only its low-frequency light is rendered at a smaller size.
+ const nextDeep=!legacy&&(deepWater?depth>.62:depth>.72);
+ if(nextDeep!==deepWater){deepWater=nextDeep;waterPixels();}
  const view=viewState(),wakeField=experiment&&wakeActive?{W:wake.W,H:wake.H,tex:wake.tex}:null;
  if(remote){
   if(remote.busy)return;
@@ -362,7 +370,7 @@ function draw(dt=0){
  if(!ready)return;
  if(experiment&&wake){wakeActive=wake.step(dt);refractContent(wakeActive?wake:null,width,height,depth);}
  renderWater();
- drawSeabed({width,height,time,depth,fields:remote?remote.fields:gpu&&!legacy&&fieldFrames.every(Boolean)?[fieldFrames[step%2],fieldFrames[1-step%2]]:null,blend:remote?remote.blend:time*fps-step});
+ drawSeabed({width,height,time,depth,wakeField:experiment&&wakeActive?{W:wake.W,H:wake.H,tex:wake.tex}:null,fields:remote?remote.fields:gpu&&!legacy&&fieldFrames.every(Boolean)?[fieldFrames[step%2],fieldFrames[1-step%2]]:null,blend:remote?remote.blend:time*fps-step});
  ctx.clearRect(0,0,width,height);
  if(legacy){renderParticles();renderBubbles(dt);}
  else {ctx.save();ctx.globalAlpha=depth>0?1:exposureAt(time);const view=particleView();drawPlankton(dt);drawMarineSnow(ctx,view,dt,redrawPaused);drawAbyssalPulse(ctx,view,dt);drawWorldBubbles(dt);ctx.restore();}

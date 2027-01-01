@@ -126,7 +126,7 @@ export function createContentRefraction(){
   const seen=new Set(),visible=[];
   for(const node of nodes){
    const rect=node.getBoundingClientRect(),overlap=rect.left<right&&rect.right>left&&rect.top<bottom&&rect.bottom>top;
-   if(!overlap||!rect.width||!rect.height||getComputedStyle(node).visibility==='hidden'||(node.id==='wreck-poster'&&getComputedStyle(node).opacity==='0')){const old=targets.get(node);if(old)clear(old);continue}
+   if((node.id==='wreck'&&document.documentElement.dataset.seabedThread==='cached')||!overlap||!rect.width||!rect.height||getComputedStyle(node).visibility==='hidden'||(node.id==='wreck-poster'&&getComputedStyle(node).opacity==='0')){const old=targets.get(node);if(old)clear(old);continue}
    seen.add(node);visible.push([node,rect]);
   }
   if(!visible.length){for(const info of targets.values())clear(info);return;}
