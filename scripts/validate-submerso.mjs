@@ -60,7 +60,7 @@ try{
     check(html.includes('id="shot-viewer"')&&html.includes('id="zoom-shot"'),path+' unified viewer');
     const viewerMarkup=html.indexOf('id="shot-viewer"'),viewerScript=html.indexOf('<script src="content.js?v=87"></script>'),caseContent=html.indexOf('<main class="case-page"');
     check(viewerMarkup>=0&&viewerMarkup<viewerScript&&viewerScript<caseContent,path+' viewer initialized before any trigger is parsed');
-    if(route==='cuthub.html')check(html.includes('data-large="projects/cuthub-overview-3x.png"'),path+' native high-resolution capture');
+    if(route==='cuthub.html'){check(html.includes('data-large="projects/cuthub-overview-3x.png"'),path+' native high-resolution capture');check(html.includes('src="projects/cuthub-overview.png" width="1440" height="950"'),path+' stable capture dimensions');}
     else check(html.includes('data-live-expand'),path+' live enlargement');
 
    }
