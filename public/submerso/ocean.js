@@ -7,7 +7,7 @@ import {drawMarineSnow} from './marine-snow.js?v=75';
 import {drawAbyssalPulse} from './pulso-abissal.js?v=82';
 import {createWake} from './cursor-wake.js?v=82';
 import {createContentRefraction} from './content-refraction.js?v=86';
-import {createSeabedLayer,seabedPreload} from './seabed.js?v=86';
+import {createSeabedLayer,seabedPreload} from './seabed.js?v=87';
 const $ = id => document.getElementById(id);
 let ocean=$('ocean');
 const fallback=$('fallback'),life=$('life');
@@ -15,7 +15,7 @@ const ctx = life.getContext('2d'), cpu = fallback.getContext('2d',{willReadFrequ
 const mode=new URLSearchParams(location.search).get('motor');
 const legacy=mode==='v1', forceLight=mode==='leve';
 const experiment=!legacy&&new URLSearchParams(location.search).get('rastro')!=='0';
-let wake,wakeActive=false;
+let wake,wakeActive=false,drop;
 const refractContent=experiment?createContentRefraction():null;
 const drawSeabed=legacy?()=>{}:createSeabedLayer();
 const fieldFrames=[null,null];
@@ -246,17 +246,17 @@ function renderWater(){
  // Below the illuminated surface the water is diffuse; only its low-frequency light is rendered at a smaller size.
  const nextDeep=!legacy&&(deepWater?depth>.62:depth>.72);
  if(nextDeep!==deepWater){deepWater=nextDeep;waterPixels();}
- const view=viewState(),wakeField=experiment&&wakeActive?{W:wake.W,H:wake.H,tex:wake.tex}:null;
+ const view=viewState(),cursor=experiment&&wakeActive?{W:wake.W,H:wake.H,tex:wake.tex}:null;
+ const wakeField=drop?drop.field(wake,cursor,width,height):cursor;
  if(remote){
   if(remote.busy)return;
   remote.busy=true;remote.last=performance.now();
   const seabed=!!$('wreck')&&document.documentElement.scrollHeight-height-scrollY<height*(seabedPreload(width)+.3);
-  remote.worker.postMessage({type:'render',...view,pixelWidth,pixelHeight,wakeField,seabed});
+  remote.worker.postMessage({type:'render',...view,pixelWidth,pixelHeight,wakeField,seabed:seabed||drop?.needsLight()});
   const state=remote;state.timeout=setTimeout(()=>remoteFailed(state),5000);
   return;
  }
  if(gpu){
-  if(!legacy)updateField();
   gpu.draw({...view,step,blend:time*fps-step,transmission:legacy?null:spectralRay(52*depth*depth),wakeField});
   return;
  }
@@ -344,7 +344,14 @@ const worldBubbles=Array.from({length:13},(_,i)=>({
  speed:range(.19,.38),phase:range(0,6.28),burst:false
 }));
 function viewState(){return {width,height,depth,time,cameraX,cameraY};}
-function particleView(){const view=viewState();if(wakeActive)view.refract=point=>wake.refract(point,width,height,depth);return view;}
+function particleView(){
+ const view=viewState();
+ if(wakeActive||drop)view.refract=point=>{
+  if(wakeActive)wake.refract(point,width,height,depth);
+  return drop?drop.displace(point):point
+ };
+ return view
+}
 function drawWorldBubbles(dt){
  const view=particleView(),cam=cameraDepth(depth,time),visible=[];
  for(let i=worldBubbles.length-1;i>=0;i--){
@@ -369,11 +376,15 @@ function redrawPaused(){if(paused)draw()}
 function draw(dt=0){
  if(!ready)return;
  if(experiment&&wake){wakeActive=wake.step(dt);refractContent(wakeActive?wake:null,width,height,depth);}
+ if(gpu&&!legacy)updateField();
+ const fields=remote?remote.fields:gpu&&!legacy&&fieldFrames.every(Boolean)?[fieldFrames[step%2],fieldFrames[1-step%2]]:null;
+ const light={...viewState(),fields,blend:remote?remote.blend:time*fps-step};
+ const lighting=drawSeabed({...light,wakeField:experiment&&wakeActive?{W:wake.W,H:wake.H,tex:wake.tex}:null});
+ drop?.update(width,height,lighting||light);
  renderWater();
- drawSeabed({width,height,time,depth,wakeField:experiment&&wakeActive?{W:wake.W,H:wake.H,tex:wake.tex}:null,fields:remote?remote.fields:gpu&&!legacy&&fieldFrames.every(Boolean)?[fieldFrames[step%2],fieldFrames[1-step%2]]:null,blend:remote?remote.blend:time*fps-step});
  ctx.clearRect(0,0,width,height);
  if(legacy){renderParticles();renderBubbles(dt);}
- else {ctx.save();ctx.globalAlpha=depth>0?1:exposureAt(time);const view=particleView();drawPlankton(dt);drawMarineSnow(ctx,view,dt,redrawPaused);drawAbyssalPulse(ctx,view,dt);drawWorldBubbles(dt);ctx.restore();}
+ else {const view=particleView();drop?.paint(ctx,view,surfaceImage);ctx.save();ctx.globalAlpha=depth>0?1:exposureAt(time);drawPlankton(dt);drawMarineSnow(ctx,view,dt,redrawPaused);drawAbyssalPulse(ctx,view,dt);drawWorldBubbles(dt);ctx.restore();}
 }
 function tick(now){
  const elapsed=Math.max(0,(now-last)/1000),dt=Math.min(.08,elapsed);last=now;
@@ -411,7 +422,7 @@ async function init(){
    if(forceLight)await surfaceImage.decode();
    else {
     palette.src='irradiance.png?v=28be2322fbcd';
-    const [res]=await Promise.all([fetch('water.frag'),palette.decode(),surfaceImage.decode()]);
+    const [res]=await Promise.all([fetch('water.frag?v=87'),palette.decode(),surfaceImage.decode()]);
     if(!res.ok)throw new Error('Shader não carregado');
     shaderSource=(experiment?'#define CURSOR_WAKE\n':'')+await res.text();
    }
@@ -421,6 +432,11 @@ async function init(){
   ready=true;
  } catch(err){console.warn(err.message);ready=true;useFallback();}
  resize();last=performance.now();
+ if(!legacy&&document.body.classList.contains('seabed-home')){
+  import('./bottom/drop.js').then(({createDrop})=>{
+   drop=createDrop(redrawPaused,forceLight||(!remote&&!gpu))
+  })
+ }
 }
 init();
 resize();frame=requestAnimationFrame(tick);

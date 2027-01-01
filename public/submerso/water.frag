@@ -68,7 +68,9 @@ void main(){
 #ifdef CURSOR_WAKE
  vec2 wake=vec2(0.);
  if(wakeGain>0.){
-  wake=(texture2D(wakeField,vec2(uv.x,1.-uv.y)).rg*255.-128.)/127.;
+  vec4 flow=texture2D(wakeField,vec2(uv.x,1.-uv.y));
+  wake=(flow.rg*255.-128.)/127.;
+  if(flow.a<.99)q+=(flow.ba*255.-128.)/127.*.032*min(size.x,size.y)/size*cover;
   q+=wake*.032*min(size.x,size.y)/size*cover*(1.-.32*d);
  }
 #endif

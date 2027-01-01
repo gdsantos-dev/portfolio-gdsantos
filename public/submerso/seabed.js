@@ -20,7 +20,7 @@ function prepareAssets(lite){
 export function createSeabedLayer(){
  const canvas=document.querySelector('#wreck'),poster=document.querySelector('#wreck-poster');
  if(!canvas)return ()=>{};
- let engine,pending=false,failed=false,view,lastDraw=-Infinity,lastUpdate=0,drew=false,interval=32,fast=0,lastWidth=0,lastHeight=0,lastPresent=-Infinity,hadWake=false;
+ let lighting,engine,pending=false,failed=false,view,lastDraw=-Infinity,lastUpdate=0,drew=false,interval=32,fast=0,lastWidth=0,lastHeight=0,lastPresent=-Infinity,hadWake=false;
  function showPoster(){drew=false;hadWake=false;canvas.hidden=true;poster.classList.remove('seabed-live')}
  function fallback(){document.documentElement.dataset.seabedThread='poster';failed=true;showPoster()}
  // Start on a jump without waiting for the next pair of wave fields.
@@ -69,12 +69,14 @@ export function createSeabedLayer(){
   try{
    const state={...v,offset};
    if(canvas.hidden||lastWidth!==v.width||lastHeight!==v.height||(v.wakeField&&!hadWake)||now-lastDraw>=Math.max(interval,v.wakeField?160:32)){
-    engine.render(state);lastDraw=now;lastPresent=now;lastWidth=v.width;lastHeight=v.height;drew=true;hadWake=!!v.wakeField;
+    engine.render(state);lighting=state;lastDraw=now;lastPresent=now;lastWidth=v.width;lastHeight=v.height;drew=true;hadWake=!!v.wakeField;
    }else if((v.wakeField||hadWake)&&now-lastPresent>=32){
     engine.present(state);lastPresent=now;hadWake=!!v.wakeField;
    }
    canvas.hidden=false;poster.classList.add('seabed-live');
-  }catch{fallback();}
+  }catch{fallback();return}
+  // The cursor may reproject the last rendered frame without changing its light.
+  return lighting;
  }
  return update;
 }
