@@ -1,3 +1,4 @@
+(()=>{
 const zoomLabels=({en:['Zoom out','Zoom'],es:['Reducir','Zoom']})[document.documentElement.lang.slice(0,2)]||['Reduzir','Zoom'];
 const viewer=document.getElementById('shot-viewer');
 if(viewer){
@@ -21,8 +22,14 @@ if(viewer){
     viewer.showModal();notify();zoom.focus();
   }
   zoom.addEventListener('click',()=>setZoom(zoom.getAttribute('aria-pressed')!=='true'));
-  for(const button of document.querySelectorAll('.shot'))button.addEventListener('click',()=>open(button,button.dataset.large||button.querySelector('img').src,false));
-  for(const link of document.querySelectorAll('[data-live-expand]'))link.addEventListener('click',event=>{if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;event.preventDefault();open(link,link.href,true)});
+  document.addEventListener('click',event=>{
+    const button=event.target.closest('.shot,[data-live-expand]');
+    if(!button)return;
+    const isLive=button.hasAttribute('data-live-expand');
+    if(isLive&&(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey))return;
+    event.preventDefault();
+    open(button,isLive?button.href:button.dataset.large||button.querySelector('img').src,isLive);
+  });
   addEventListener('message',event=>{if(event.origin===location.origin&&event.source===frame.contentWindow&&event.data?.type==='orliq-preview-ready'&&viewer.open&&live){visibility(!document.hidden);setZoom(zoom.getAttribute('aria-pressed')==='true')}});
   frame.addEventListener('load',()=>{if(viewer.open&&live){visibility(!document.hidden);frame.contentDocument?.addEventListener('keydown',e=>{if(e.key==='Escape')viewer.close()});}});
   document.addEventListener('visibilitychange',()=>{if(viewer.open&&live)visibility(!document.hidden)});
@@ -32,8 +39,13 @@ if(viewer){
   document.getElementById('close-shot').addEventListener('click',()=>viewer.close());
   viewer.addEventListener('close',()=>{if(live){visibility(false);frame.removeAttribute('src')}else image.removeAttribute('src');notify();trigger?.focus({preventScroll:true});drag=null;});
 }
-const frames=[...document.querySelectorAll('.frame')];
-let pending=false;
-function frameUpdate(){const h=innerHeight;for(const el of frames){const section=el.closest('section'),rect=section.getBoundingClientRect();const dist=(rect.top+rect.height/2-h/2)/h;el.style.setProperty('--opacity',Math.max(.85,1-Math.abs(dist)*.13));el.style.setProperty('--drift',Math.max(-13,Math.min(13,dist*12))+'px')}pending=false}
-function requestFrame(){if(!pending){pending=true;requestAnimationFrame(frameUpdate)}}
-addEventListener('scroll',requestFrame,{passive:true});addEventListener('resize',requestFrame,{passive:true});frameUpdate();
+function initFrames(){
+  const frames=[...document.querySelectorAll('.frame')];
+  let pending=false;
+  function frameUpdate(){const h=innerHeight;for(const el of frames){const section=el.closest('section'),rect=section.getBoundingClientRect();const dist=(rect.top+rect.height/2-h/2)/h;el.style.setProperty('--opacity',Math.max(.85,1-Math.abs(dist)*.13));el.style.setProperty('--drift',Math.max(-13,Math.min(13,dist*12))+'px')}pending=false}
+  function requestFrame(){if(!pending){pending=true;requestAnimationFrame(frameUpdate)}}
+  addEventListener('scroll',requestFrame,{passive:true});addEventListener('resize',requestFrame,{passive:true});frameUpdate();
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initFrames,{once:true});
+else initFrames();
+})();

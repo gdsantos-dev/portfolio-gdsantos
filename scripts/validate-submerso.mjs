@@ -58,6 +58,8 @@ try{
     if(route==='orliqme.html')check(html.includes('data-src="projects/orliq-live/index.html"')&&!html.includes('projects/orliq-me.jpg'),path+' live only');
     if(route==='dashliq.html')check(html.includes('data-src="projects/dashliq-live/index.html"'),path+' animated demo');
     check(html.includes('id="shot-viewer"')&&html.includes('id="zoom-shot"'),path+' unified viewer');
+    const viewerMarkup=html.indexOf('id="shot-viewer"'),viewerScript=html.indexOf('<script src="content.js?v=87"></script>'),caseContent=html.indexOf('<main class="case-page"');
+    check(viewerMarkup>=0&&viewerMarkup<viewerScript&&viewerScript<caseContent,path+' viewer initialized before any trigger is parsed');
     if(route==='cuthub.html')check(html.includes('data-large="projects/cuthub-overview-3x.png"'),path+' native high-resolution capture');
     else check(html.includes('data-live-expand'),path+' live enlargement');
 
@@ -90,6 +92,9 @@ try{
  const namedPdf=await get('/data/curriculos/Guilherme%20Dos%20Santos%20curriculo.pdf');check(namedPdf.ok,'named PDF');
  for(const asset of ['/main.js','/project-case.js','/project-case.css','/style.css','/data/projects.json'])check((await get(asset,{method:'HEAD'})).ok,'legacy '+asset);
  const homepage=await get('/pt/');check(homepage.headers.get('x-frame-options')==='DENY','home framing denied');
+ const policy=homepage.headers.get('content-security-policy');
+ check(policy.includes("manifest-src 'self'")&&policy.includes("script-src 'self'")&&policy.includes("default-src 'none'"),'manifest restricted to same origin');
+ const manifest=await get('/manifest.webmanifest');check(manifest.ok&&manifest.headers.get('content-type').startsWith('application/manifest+json'),'manifest MIME');await manifest.json();
  const image=await get('/pt/open-water.webp');const hash=createHash('sha256').update(Buffer.from(await image.arrayBuffer())).digest('hex').slice(0,12);
  const cached=await get('/pt/open-water.webp?v='+hash,{method:'HEAD'});check(cached.headers.get('cache-control')==='public, max-age=31536000, immutable','content fingerprint cache');
  const invalidCache=await get('/pt/open-water.webp?v=000000000000',{method:'HEAD'});check(!invalidCache.headers.get('cache-control').includes('immutable'),'wrong fingerprint must not cache');
