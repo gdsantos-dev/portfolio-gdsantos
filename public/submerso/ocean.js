@@ -181,7 +181,7 @@ function remoteFailed(state){
 function prepareRemote(){
  if(legacy||forceLight||new URLSearchParams(location.search).get('thread')==='main'||!window.Worker||!ocean.transferControlToOffscreen||!window.createImageBitmap)return null;
  try{
-  const worker=new Worker(new URL('./surface-worker.js?v=89',import.meta.url),{type:'module'});
+  const worker=new Worker(new URL('./surface-worker.js?v=90',import.meta.url),{type:'module'});
   const state={worker,busy:true,fields:null,blend:0,last:0,timeout:null};
   worker.onerror=()=>{state.failed=true;if(remote===state)remoteFailed(state)};
   worker.onmessage=({data})=>{
@@ -434,7 +434,7 @@ async function init(){
  const home=!legacy&&document.body.classList.contains('seabed-home');
  // Fetch alongside the water, without putting the model on its critical path.
  const state=prepareRemote();
- const dropModule=home&&import('./bottom/drop.js?v=89');
+ const dropModule=home&&import('./bottom/drop.js?v=90');
  const assets=home&&state&&!paused&&window.OffscreenCanvas&&OffscreenCanvas.prototype.transferToImageBitmap
    ?Promise.all(['orbita.bin','marfim.jpg','mineral.jpg'].map(async file=>{
      const r=await fetch(new URL('./bottom/'+file,import.meta.url));

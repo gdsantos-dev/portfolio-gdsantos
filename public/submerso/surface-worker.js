@@ -12,7 +12,7 @@ function stoneFailed(){
 function prepare(width){
  const size=width<700?176:224;
  // Start network and WebGL setup together, before the first full water draw.
- const modules=Promise.all([import('./bottom/ivory.js?v=89'),import('./bottom/descent.js'),import('./bottom/flow.js')]);
+ const modules=Promise.all([import('./bottom/ivory.js?v=90'),import('./bottom/descent.js'),import('./bottom/flow.js')]);
  const canvas=new OffscreenCanvas(size,size);
  canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'low-power'});
  return modules.then(([module,fall,flow])=>({

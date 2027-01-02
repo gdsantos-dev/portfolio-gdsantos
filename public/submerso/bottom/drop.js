@@ -10,28 +10,85 @@ function shadow(ctx,x,y,w,h,a){
  g.addColorStop(0,'rgba(13,3,6,'+a+')');g.addColorStop(.49,'rgba(12,2,4,'+a*.73+')');g.addColorStop(1,'rgba(15,2,5,0)');
  ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore()
 }
-function silt(ctx,x,y,size,t){
+// Settle coarse grains first. Fines entrain in the displaced water and
+// advect a short distance before returning to the same inclined bed.
+function silt(ctx,size,t,energy){
  if(t<=0||t>=4)return;
- const advance=1-exp(-1.8*t);
- ctx.save();
- for(let i=1;i<=74;i++){
-  const v=.5+.5*sin(i*37.1),u=sin(i*12.25);
-  const life=smooth(0,.17,t)*(1-smooth(.32+v,2.2+v*1.8,t));
-  const dx=u*size*(.26+advance*(.41+v))+.06*size*t;
-  const dy=size*(.05*cos(4*i)-advance*(.09+.31*v)+.028*t*t);
-  ctx.globalAlpha=life*(i<14?.064:.23)*(.62+.38*v);
-  ctx.fillStyle=i%3?'#be9279':'#a3796b';
-  const r=i<14?size*(.028+.09*advance):.43+v*.69;
-  ctx.beginPath();ctx.ellipse(x+dx,y+dy,r*1.36,r*.61,u*.18,0,6.284);ctx.fill()
+ let seed=7289;
+ const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+ for(let i=0;i<93;i++){
+  const q=rand(),fine=rand(),side=rand()<.5?-1:1;
+  const age=t-.21*rand()-(i%6===0?.26:0),duration=.55+2.92*fine+.28*q;
+  const drift=rand(),lift=rand(),plane=rand()-.5;
+  if(age<=0||age>=duration)continue;
+  const rise=1-exp(-age*(5.8-2*fine)),u=age/duration;
+  const h=(.024+.28*fine+.16*lift)*rise*(1-u*u);
+  const x=side*(.12+.19*q+rise*(.16+.64*drift))+.066*age*fine+.028*sin(6*age+i);
+  ctx.globalAlpha=energy*(.51-.24*fine)*smooth(0,.069,age)*(1-smooth(.53,1,u));
+  ctx.fillStyle=i%4?'#ad7864':'#754638';
+  const r=size*(.003+.008*(1-fine)+.003*q);
+  ctx.beginPath();ctx.ellipse(x*size,(.092*plane-h)*size,1.24*r,.83*r,side*.32,0,6.284);ctx.fill()
  }
- ctx.restore()
+
+}
+
+// Keep this small canvas inside the same scrolling box as the bed.
+// Clipping prevents its transparent margins from extending the document.
+function layer(){
+ const clip=document.createElement('div'),tile=document.createElement('canvas');
+ clip.setAttribute('aria-hidden','true');
+ Object.assign(clip.style,{position:'absolute',inset:'0',overflow:'hidden',pointerEvents:'none'});
+ tile.id='orbita';
+ Object.assign(tile.style,{position:'absolute',inset:'0 auto auto 0',filter:'brightness(.86)',willChange:'transform'});
+ clip.append(tile);document.getElementById('life').before(clip);
+ const ctx=tile.getContext('2d');
+ return (x,y,w,h)=>{
+  const d=Math.ceil(1.65*Math.min(123,.179*w,w/h<.85?.177*w:h*.142)),scale=Math.min(1.6,devicePixelRatio||1);
+  const pixels=Math.round(2*d*scale);
+  if(tile.width!==pixels||tile.height!==pixels){
+   tile.width=tile.height=pixels;
+   tile.style.width=tile.style.height=2*d+'px'
+  }
+  tile.style.transform='translate3d('+(x-d)+'px,'+(y-d)+'px,0)';
+  ctx.setTransform(pixels/(2*d),0,0,pixels/(2*d),pixels/2,pixels/2);
+  ctx.clearRect(-d,-d,d*2,d*2);
+  return ctx
+ }
+}
+
+// Sample the two existing wave maps at the footprint. No readback.
+function flux(b,light){
+ const {fields,blend,width:w,height:h}=light;
+ if(!fields?.[0]||!fields[1])return .82;
+ const aspect=w/h,u=Math.min(1,aspect/1.5),v=Math.min(1,1.5/aspect);
+ const y=.96+(.5-(aspect<.85?.095:.075))*v;
+ const x=((b.x/w-.5)*u+.21)/(y+.27);
+ const col=((x-.36)*.41-.095)*128-.5,row=(.187+y*.029)*128-.5;
+ const slope=a=>{
+  let sum=0;
+  for(let j=-1;j<=2;j++)for(let i=-1;i<=2;i++){
+   const k=4*(((Math.floor(col)+i)&127)+128*((Math.floor(row)+j)&127));
+   sum+=a[k]-128+.65*(a[k+1]-128)
+  }
+  return sum*.00404/16
+ };
+ return Math.max(.42,Math.min(1.42,.83+3.3*((1-blend)*slope(fields[0])+blend*slope(fields[1]))))
+}
+
+// Lowest opaque texels of the last five atlas poses on either slope.
+function atlasSupport(t,slope){
+ if(t<30)return .43;
+ const points=slope===.05?[.43,.4077,.3889,.3492,.3136,.2905]:[.43,.4177,.4019,.3639,.3284,.2858];
+ const phase=t<34?t-30:4+smooth(34,35.45,t),k=Math.min(4,Math.floor(phase));
+ return points[k]+(points[k+1]-points[k])*(phase-k)
 }
 
 export function createDrop(redraw,lite,worker,assets){
  let mesh,lastFrame,atlas,active,clock=0,start,hiddenAt,timer;
  let remote=false,requested,request,local=false;
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
- const poster=new Image();
+ const poster=new Image(),place=layer();
+ let previousWidth,previousHeight,previousLength,painted;
  // The first complete renderer owns this take. No mid-fall upgrade.
  function prepareAtlas(){
   if(poster.src)return;
@@ -52,7 +109,7 @@ export function createDrop(redraw,lite,worker,assets){
   remote=false;request=null;
   if(local||atlas)return;
   local=true;
-  import('./ivory.js?v=89').then(({ivory})=>ivory(lost)).then(m=>{
+  import('./ivory.js?v=90').then(({ivory})=>ivory(lost)).then(m=>{
    clearTimeout(timer);
    if(atlas||m.canvas.getContext('webgl2').isContextLost()){prepareAtlas();return}
    mesh=m;redraw()
@@ -102,30 +159,36 @@ export function createDrop(redraw,lite,worker,assets){
   // Prime the first offscreen pose before timing the visible descent.
   const elapsed=start==null?0:(now-start)*.001;
   clock=motion.matches?end:Math.min(end,Math.max(clock,elapsed));
-  const t=Math.min(clock,settled),b=projectFall(t,w,h,document.documentElement.scrollHeight);
-  const size=b.size,x=b.x,y=b.y-scrollY;
-  if(start==null){
-   if(mesh)lastFrame=mesh.draw(b,t,light);
-   start=performance.now()
-  }
-  const visible=y>=-size&&y<=h+size*3;
-  if(remote&&!atlas&&(visible||t===settled&&lastFrame.t!==settled)){
-   // A frozen frame of the bed also freezes its lighting. Never queue poses.
-   if(t!==settled||t!==lastFrame.t||visible&&requested!==light&&!motion.matches){
-    const screenY=light.offset==null?y:b.y-document.documentElement.scrollHeight+h;
-    request={b,t,light,screenY}
+  const t=Math.min(clock,settled),length=document.documentElement.scrollHeight;
+  const b=projectFall(t,w,h,length),sy=scrollY;
+  if(start==null)start=now;
+  const visible=b.y>=sy-b.size&&b.y<=sy+h+b.size*3;
+  const resized=w!==previousWidth||h!==previousHeight||length!==previousLength;
+  previousLength=length;previousWidth=w;previousHeight=h;
+  // A fixed virtual tracking path for the light. Scroll only crops the scene.
+  const extent=Math.max(1,length-h),track=Math.min(extent,Math.max(0,b.y-.48*h));
+  const screenY=b.y-track,depth=track/extent;
+  if(remote&&!atlas){
+   // Keep a low-rate pose outside the viewport for instant reversals.
+   if(resized||(t!==lastFrame.t&&(visible||t-lastFrame.t>=.12||t===settled))||
+      visible&&requested!==light&&!motion.matches){
+    request={b,t,light,screenY,depth}
    }
   }
-  if(!visible)return;
-  if(mesh)lastFrame=mesh.draw(b,t,light)??lastFrame;
+  if(mesh&&(visible||resized||!lastFrame||t-lastFrame.t>=.12||t===settled&&lastFrame.t!==t)){
+   lastFrame=mesh.draw(b,t,{...light,screenY,depth})||lastFrame;
+   if(lastFrame)lastFrame.t=t
+  }
   const image=lastFrame;
   if(!image&&!atlas)return;
-  const support=image?.low??(.43-.146*smooth(30,35.38,t));
-  active={...b,clock,t,image:image?.image||poster,x,y:y-size*(support+b.lift),contact:image?.contact||0,
-   gap:b.bed-b.y+size*b.lift,ground:b.bed-scrollY,force:1-smooth(impact-.3,impact+.3,clock)};
+  const support=image?.low??atlasSupport(t,b.slope);
+  const y=b.y-b.size*(support+b.lift);
+  active={...b,clock,t,image:image?.image||poster,y:y-sy,worldY:y,contact:image?.contact||0,
+   gap:b.bed-b.y+b.size*b.lift,ground:b.bed-sy,force:1-smooth(impact-.3,impact+.3,clock),
+   visible,resized,energy:b.bed-b.y<b.size*1.5?flux(b,light):0};
  }
  function displace(point){
-  if(!active||!active.force)return point;
+  if(!active?.visible||!active.force)return point;
   const {x,y,size,t,force}=active;
   const u=(point.x-x)/size,v=(point.y-y)/size;
   if(Math.abs(u)>1.7||v>1.3||v< -3)return point;
@@ -134,30 +197,39 @@ export function createDrop(redraw,lite,worker,assets){
   return point
  }
  function field(wake,cursor,width,height){
-  return mesh?wakeOfStone(active,wake,cursor,width,height):cursor
+  return mesh&&active?.visible?wakeOfStone(active,wake,cursor,width,height):cursor
  }
  function packet(wake){
   const m={};
   if(request){
-   const {b,t,light,screenY}=request;
-   m.pose={b,t,screenY,depth:light.depth,blend:light.blend,step:light.step,bed:light.offset!=null};
+   const {b,t,light,screenY,depth}=request;
+   m.pose={b,t,screenY,depth,blend:light.blend,step:light.step,bed:light.offset!=null};
    requested=light
   }
-  if(remote&&active&&active.force&&active.p<=.58&&wake){
+  if(remote&&active?.visible&&active.force&&active.p<=.58&&wake){
    const {x,y,t,size,force,p}=active;
    m.trail={x,y,t,size,force,p,W:wake.W,H:wake.H}
   }
   return m
  }
- function paint(ctx,view,surface){
+ function paint(life,view,surface){
   if(!active)return;
-  const {x,y,t,size,image,ground,gap,contact,clock}=active;
-  ctx.save();
+  const {t,size,image,gap,contact,clock,energy}=active;
+  if(clock===end&&painted===image&&!active.resized&&!mesh)return;
+  painted=clock===end?image:null;
+  const ground=active.bed-active.worldY;
+  const ctx=place(active.x,active.worldY,view.width,view.height);
   if(gap<size*1.5){
-    const a=1-smooth(0,1.5,gap/size);
-    ctx.save();ctx.translate(x,ground);ctx.transform(1,active.slope,0,1,0,0);
-    shadow(ctx,size*(.133+.36*(1-a)),-size*.037,size*(.61+.23*(1-a)),size*.163,.72*a);
-    shadow(ctx,contact*size,0,size*.40,size*.063,.93*a*a);ctx.restore()
+   const a=1-smooth(0,1.5,gap/size),near=1-smooth(0,.46,gap/size);
+   ctx.save();ctx.translate(0,ground);ctx.transform(1,active.slope,0,1,0,0);
+   shadow(ctx,size*(.15+.36*(1-a)),-size*.045,size*(.55+.23*(1-a)),size*.149,.64*a);
+   shadow(ctx,contact*size*.64,0,size*.38,size*.058,.91*near);
+   // Short diffuse return along the lit lip, clipped to the projected footprint.
+   ctx.save();ctx.translate(-size*.14,size*.048);ctx.scale(size*.49,size*.087);
+   const g=ctx.createRadialGradient(0,0,0,0,0,1);
+   g.addColorStop(0,'rgba(206,147,110,.34)');g.addColorStop(1,'rgba(149,96,79,0)');
+   ctx.globalAlpha=near*energy;ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore();
+   ctx.restore()
   }
   const air=[];
   if(clock<impact&&surface.naturalWidth){
@@ -173,7 +245,7 @@ export function createDrop(redraw,lite,worker,assets){
      phase,r:size*(.016+.019*(.5+.5*sin(i*8.3))),flat:.93+.057*cos(phase),
      alpha:.96*smooth(0,.17,age)*(1-smooth(.77,2.25,age)),distance:i})
    }
-   if(air.length)drawLenses(ctx,air,view,surface)
+   if(air.length)drawLenses(life,air,view,surface)
   }
   if(image===poster){
    // The lightweight atlas contains real views of the same mesh.
@@ -186,10 +258,11 @@ export function createDrop(redraw,lite,worker,assets){
    };
    atlas.clearRect(0,0,224,224);atlas.globalCompositeOperation='lighter';
    tile(k,1-a);if(a>0)tile(k+1,a);
-   ctx.drawImage(atlas.canvas,x-size*.7,y-size*.7,size*1.4,size*1.4);
-  }else ctx.drawImage(image,x-size*.7,y-size*.7,size*1.4,size*1.4);
-  silt(ctx,x,ground,size,clock-impact);
+   ctx.drawImage(atlas.canvas,-size*.7,-size*.7,size*1.4,size*1.4);
+  }else ctx.drawImage(image,-size*.7,-size*.7,size*1.4,size*1.4);
+  ctx.save();ctx.translate(0,ground);ctx.transform(1,active.slope,0,1,0,0);
+  silt(ctx,size,clock-impact,energy);
   ctx.restore()
  }
- return {update,displace,field,paint,packet,failed,loaded,receive,needsLight:()=>!!(active&&mesh)}
+ return {update,displace,field,paint,packet,failed,loaded,receive,needsLight:()=>!!(active?.visible&&mesh)}
 }

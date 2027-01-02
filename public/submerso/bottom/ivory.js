@@ -144,6 +144,10 @@ void main(){
  reflected+=facingSky*(ambient*sky+bounce)*smoothstep(.0,.45,r.y);
  vec3 diffuse=base*(key*direct*beam*incident+ambient*sky+bounce);
  vec3 specular=capture*reflected*(1.-.17*bed);
+ // Warm return from the sediment, limited to faces close to the interface.
+ float proximity=1.-smoothstep(.015,.33,clearance);
+ float facingBed=max(0.,dot(normal,normalize(vec3(-.38,-.75,.51))));
+ diffuse+=proximity*base*(ambient+direct*groundBeam*.38)*vec3(.62,.39,.28)*(.16+.84*facingBed);
  vec3 transport=(diffuse*(1.-facingSky)+specular/(1.+specular*2.17))*ao;
  vec3 color=pow(max(transport,vec3(0.)),vec3(.455))*vec3(.94,.85,.87);
  color=mix(color,vec3(.107,.022,.037),.86*smoothstep(6.5,21.,range));
