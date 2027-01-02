@@ -6,7 +6,7 @@ import {spectralRay} from './spectral-optics.js';
 import {drawMarineSnow} from './marine-snow.js?v=75';
 import {drawAbyssalPulse} from './pulso-abissal.js?v=82';
 import {createWake} from './cursor-wake.js?v=82';
-import {createContentRefraction} from './content-refraction.js?v=86';
+import {createContentRefraction} from './content-refraction.js?v=91';
 import {createSeabedLayer,seabedPreload} from './seabed.js?v=87';
 const $ = id => document.getElementById(id);
 let ocean=$('ocean');
@@ -391,7 +391,7 @@ function drawWorldBubbles(dt){
 function redrawPaused(){if(paused)draw()}
 function draw(dt=0){
  if(!ready)return;
- if(experiment&&wake){wakeActive=wake.step(dt);refractContent(wakeActive?wake:null,width,height,depth);}
+ if(experiment&&wake)wakeActive=wake.step(dt);
  if(gpu&&!legacy)updateField();
  const fields=remote?remote.fields:gpu&&!legacy&&fieldFrames.every(Boolean)?[fieldFrames[step%2],fieldFrames[1-step%2]]:null;
  const light={...viewState(),fields,step:remote?.step,blend:remote?remote.blend:time*fps-step};
@@ -401,6 +401,7 @@ function draw(dt=0){
  ctx.clearRect(0,0,width,height);
  if(legacy){renderParticles();renderBubbles(dt);}
  else {const view=particleView();drop?.paint(ctx,view,surfaceImage);ctx.save();ctx.globalAlpha=depth>0?1:exposureAt(time);drawPlankton(dt);drawMarineSnow(ctx,view,dt,redrawPaused);drawAbyssalPulse(ctx,view,dt);drawWorldBubbles(dt);ctx.restore();}
+ if(experiment&&wake)refractContent(wakeActive?wake:null,width,height,depth);
 }
 function tick(now){
  const elapsed=Math.max(0,(now-last)/1000),dt=Math.min(.08,elapsed);last=now;

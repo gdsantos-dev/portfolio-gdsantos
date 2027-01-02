@@ -105,7 +105,7 @@ export function createContentRefraction(){
   const image=el('feImage',{preserveAspectRatio:'none',result:'field'});
   const composite=el('feComposite',{in:'field',in2:'zero',operator:'over',result:'combined'});
   const warp=el('feDisplacementMap',{in:'SourceGraphic',in2:'combined',xChannelSelector:'R',yChannelSelector:'G',scale:0});
-  const isText=!node.matches('img,#life,#wreck,.live-preview,.depth-visual,.visual');
+  const isText=!node.matches('img,#life,#wreck,#orbita,.live-preview,.depth-visual,.visual');
   filter.append(neutral,image,composite,warp);
   // A fraction of a CSS pixel restores antialiasing on raster-displaced text.
   if(isText)filter.append(el('feGaussianBlur',{stdDeviation:.32}));
@@ -122,7 +122,7 @@ export function createContentRefraction(){
   const left=x0/(wake.W-1)*width-pad,right=x1/(wake.W-1)*width+pad,top=y0/(wake.H-1)*height-pad,bottom=y1/(wake.H-1)*height+pad;
   drawLettering(wake,width,height,amp,{left,right,top,bottom});drawWords(wake,width,height,depth,{left,right,top,bottom});
   const now=performance.now();if(now-lastRaster<40)return;lastRaster=now;
-  const nodes=document.querySelectorAll('#wreck,#wreck-poster,.work-preview .live-preview,.depth-visual,.case-page .visual img,.case-page .visual .live-preview');
+  const nodes=document.querySelectorAll('#orbita,#wreck,#wreck-poster,.work-preview .live-preview,.depth-visual,.case-page .visual img,.case-page .visual .live-preview');
   const seen=new Set(),visible=[];
   for(const node of nodes){
    const rect=node.getBoundingClientRect(),overlap=rect.left<right&&rect.right>left&&rect.top<bottom&&rect.bottom>top;
